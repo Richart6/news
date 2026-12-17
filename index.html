@@ -639,12 +639,12 @@
     </section>
 
     <article id="readerPanel" class="panel reader-panel" aria-label="新聞全文閱讀區">
-      <div class="empty-state">尚無符合條件的新聞，請調整搜尋或分類篩選。</div>
+      <div class="empty-state">正在載入新聞資料...</div>
     </article>
   </main>
 
   <footer class="disclaimer">
-    提示：本頁面為晨間財經新聞閱讀與排程更新介面示範，內建範例資料僅供版面與互動測試用途，實際投資決策請參考官方交易所公告與最新市場數據。
+    提示：本頁面會優先讀取同目錄的 <code>news.json</code>，若無法讀取或格式異常則退回內建示範資料；頁面內的手動新增或模擬更新會暫存於瀏覽器 <code>localStorage</code>，若要讓所有訪客看到新內容，請更新 GitHub 上的 <code>news.json</code> 並 Commit。
   </footer>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -652,22 +652,23 @@
   <script>
     const STORAGE_KEY = "daily_finance_news_items_v1";
     const UPDATED_KEY = "daily_finance_news_last_updated_v1";
+    const NEWS_JSON_PATH = "./news.json";
 
     const DEFAULT_NEWS = [
       {
         id: "tw-1",
         category: "台股市場",
-        title: "台股早盤聚焦權值股與供应链拉貨節奏，量能成短線關鍵",
+        title: "台股早盤聚焦權值股與供應鏈拉貨節奏，量能成短線關鍵",
         time: "08:00",
         source: "台股晨報",
         isMorningBatch: true,
-        summary: "電子權值與伺服器供应链仍是市場焦點，早盤觀察外資期現貨動向與大盤量能是否溫和放大。",
+        summary: "電子權值與伺服器供應鏈仍是市場焦點，早盤觀察外資期現貨動向與大盤量能是否溫和放大。",
         body: [
-          "台股進入早盤觀察時段，市場焦點集中在大型半導體與 AI 伺服器供应链的訂單能見度與拉貨節奏。部分先前漲多的族群出現高檔震盪，資金則在基本面穩健或具殖利率題材的標的間輪動。",
-          "交易員指出，開盤後 30 分鐘的成交量變化與台幣匯率走勢，將是判斷當日資金是否願意續留權值股的重要訊號。"
+          "台股進入早盤觀察時段，市場焦點集中在大型半導體與 AI 伺服器供應鏈的訂單能見度與拉貨節奏。部分先前漲多的族群出現高檔震盪，資金則在基本面穩健或具殖利率題材的標的間輪動。",
+          "交易員指出，開盤後 30 分鐘的成交量變化與台幣匯率走勢，將是判斷當日資金是否續留權值股的重要訊號。"
         ],
         watch: "留意開盤量能是否高於近期均量、權值股撐盤力道及台幣匯率波動。",
-        keywords: ["台股", "權值股", "AI供应链", "成交量"]
+        keywords: ["台股", "權值股", "AI供應鏈", "成交量"]
       },
       {
         id: "us-1",
@@ -824,20 +825,66 @@
       }
     }
 
-    function loadState() {
+    function normalizeNewsList(rawList) {
+      if (!Array.isArray(rawList)) return [];
+      return rawList
+        .filter((item) => item && typeof item === "object" && item.title)
+        .map((item, idx) => ({
+          id: item.id || `json-${idx}-${Date.now()}`,
+          category: item.category || "台股市場",
+          title: String(item.title),
+          time: item.time || "08:00",
+          source: item.source || "news.json",
+          isMorningBatch: Boolean(item.isMorningBatch),
+          isNew: Boolean(item.isNew),
+          summary: String(item.summary || ""),
+          body: Array.isArray(item.body)
+            ? item.body.map(String)
+            : item.body
+              ? [String(item.body)]
+              : [],
+          watch: item.watch ? String(item.watch) : "",
+          keywords: Array.isArray(item.keywords) ? item.keywords.map(String) : []
+        }));
+    }
+
+    async function loadNewsFromJson() {
       const todayStr = formatTodayTaipei();
       currentDateLabelEl.textContent = `· ${todayStr}`;
       briefDateBadgeEl.textContent = todayStr;
 
       try {
+        const res = await fetch(`${NEWS_JSON_PATH}?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        const rawItems = Array.isArray(data) ? data : data && data.items;
+        const normalized = normalizeNewsList(rawItems);
+
+        if (normalized.length > 0) {
+          newsItems = normalized;
+          lastUpdatedLabelEl.textContent =
+            (!Array.isArray(data) && data && data.lastUpdated) || `${todayStr} 08:00（news.json）`;
+          selectedNewsId = newsItems[0].id;
+          saveState();
+          render();
+          return;
+        }
+      } catch (err) {
+        // 無法讀取 news.json 或格式異常時，改用本機快取或內建示範資料作為備援
+      }
+
+      try {
         const saved = localStorage.getItem(STORAGE_KEY);
         const savedUpdated = localStorage.getItem(UPDATED_KEY);
         if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length > 0) {
+          const parsed = normalizeNewsList(JSON.parse(saved));
+          if (parsed.length > 0) {
             newsItems = parsed;
-            lastUpdatedLabelEl.textContent = savedUpdated || `${todayStr} 08:00`;
+            lastUpdatedLabelEl.textContent = savedUpdated || `${todayStr} 08:00（本機快取）`;
             selectedNewsId = newsItems[0].id;
+            render();
             return;
           }
         }
@@ -846,9 +893,10 @@
       }
 
       newsItems = structuredClone(DEFAULT_NEWS);
-      lastUpdatedLabelEl.textContent = `${todayStr} 08:00`;
+      lastUpdatedLabelEl.textContent = `${todayStr} 08:00（預設示範）`;
       selectedNewsId = newsItems[0].id;
       saveState();
+      render();
     }
 
     function getFilteredNews() {
@@ -1066,23 +1114,24 @@
       showToast("已新增新聞至今日重點清單");
     });
 
-    resetBtnEl.addEventListener("click", () => {
-      newsItems = structuredClone(DEFAULT_NEWS);
+    resetBtnEl.addEventListener("click", async () => {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(UPDATED_KEY);
+      } catch (err) {
+        // 忽略儲存空間錯誤
+      }
       selectedCategory = "全部";
       searchQuery = "";
       searchInputEl.value = "";
       categoryPillsEl.querySelectorAll(".pill").forEach((p) => {
         p.classList.toggle("active", p.getAttribute("data-category") === "全部");
       });
-      selectedNewsId = newsItems[0].id;
-      lastUpdatedLabelEl.textContent = `${formatTodayTaipei()} 08:00`;
-      saveState();
-      render();
-      showToast("已重設為預設晨間財經新聞資料");
+      await loadNewsFromJson();
+      showToast("已重新同步 news.json 與預設資料");
     });
 
-    loadState();
-    render();
+    loadNewsFromJson();
   </script>
 </body>
 </html>
