@@ -415,6 +415,54 @@
       color: var(--text);
     }
 
+    .article-body a:not(.source-link-btn) {
+      color: var(--primary);
+      text-decoration: underline;
+      word-break: break-word;
+    }
+
+    .article-body a:not(.source-link-btn):hover {
+      color: var(--primary-hover);
+    }
+
+    .source-link-row {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .source-link-label {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .source-link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 0.86rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 0.15s ease;
+    }
+
+    .source-link-btn:hover {
+      background: var(--primary-hover);
+      color: #ffffff;
+    }
+
     .watch-box {
       margin-top: 18px;
       padding: 14px 16px;
@@ -983,9 +1031,74 @@
       renderReader(current);
     }
 
+    function isSafeHttpUrl(rawUrl) {
+      try {
+        const parsed = new URL(String(rawUrl).trim());
+        return parsed.protocol === "https:" || parsed.protocol === "http:";
+      } catch {
+        return false;
+      }
+    }
+
+    function formatShortUrlLabel(rawUrl) {
+      try {
+        const parsed = new URL(rawUrl);
+        const cleanPath = parsed.pathname.replace(/\/+$/, "");
+        const shortPath = cleanPath.length > 22 ? `${cleanPath.slice(0, 19)}...` : cleanPath;
+        return `${parsed.hostname}${shortPath}`;
+      } catch {
+        return rawUrl.length > 48 ? `${rawUrl.slice(0, 45)}...` : rawUrl;
+      }
+    }
+
+    function renderParagraphHtml(paragraph) {
+      const text = String(paragraph ?? "");
+      const prefix = "原文連結：";
+
+      if (text.startsWith(prefix)) {
+        const url = text.slice(prefix.length).trim();
+        if (isSafeHttpUrl(url)) {
+          const safeHref = escapeHtml(url);
+          return `
+            <div class="source-link-row">
+              <span class="source-link-label">來源報導</span>
+              <a
+                class="source-link-btn"
+                href="${safeHref}"
+                target="_blank"
+                rel="noopener noreferrer"
+              >前往閱讀原文 ↗</a>
+            </div>
+          `;
+        }
+      }
+
+      const urlRegex = /(https?:\/\/[^\s<>"']+)/g;
+      let lastIndex = 0;
+      let htmlOut = "";
+      let match;
+
+      while ((match = urlRegex.exec(text)) !== null) {
+        htmlOut += escapeHtml(text.slice(lastIndex, match.index));
+
+        const candidateUrl = match[1];
+        if (isSafeHttpUrl(candidateUrl)) {
+          const safeHref = escapeHtml(candidateUrl);
+          const shortLabel = escapeHtml(formatShortUrlLabel(candidateUrl));
+          htmlOut += `<a href="${safeHref}" target="_blank" rel="noopener noreferrer" title="${safeHref}">${shortLabel}</a>`;
+        } else {
+          htmlOut += escapeHtml(candidateUrl);
+        }
+        lastIndex = urlRegex.lastIndex;
+      }
+
+      htmlOut += escapeHtml(text.slice(lastIndex));
+      return `<p>${htmlOut}</p>`;
+    }
+
     function renderReader(item) {
       const paragraphsHtml = (item.body || [])
-        .map((p) => `<p>${escapeHtml(p)}</p>`)
+        .map((p) => renderParagraphHtml(p))
         .join("");
       const keywordsHtml = (item.keywords || [])
         .map((kw) => `<span class="kw">#${escapeHtml(kw)}</span>`)
