@@ -41,7 +41,7 @@
     .topbar {
       background: linear-gradient(135deg, #0b2545 0%, #0f4c81 65%, #136f63 100%);
       color: #ffffff;
-      padding: 20px 24px 24px;
+      padding: 22px 24px 30px;
       box-shadow: var(--shadow-md);
     }
 
@@ -76,15 +76,22 @@
 
     .brand h1 {
       margin: 0;
-      font-size: clamp(1.35rem, 2.5vw, 1.85rem);
+      font-size: clamp(1.35rem, 2.5vw, 1.9rem);
       font-weight: 700;
       letter-spacing: 0.02em;
     }
 
     .brand p {
       margin: 2px 0 0;
-      font-size: 0.9rem;
-      color: rgba(255, 255, 255, 0.85);
+      font-size: 0.92rem;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
     }
 
     .schedule-pill {
@@ -99,6 +106,24 @@
       backdrop-filter: blur(6px);
     }
 
+    .top-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .top-link:hover {
+      background: rgba(255, 255, 255, 0.26);
+    }
+
     .dot-live {
       width: 8px;
       height: 8px;
@@ -110,7 +135,7 @@
 
     .controls-bar {
       max-width: 1240px;
-      margin: -16px auto 20px;
+      margin: -18px auto 20px;
       padding: 0 24px;
     }
 
@@ -135,7 +160,6 @@
 
     .search-box {
       flex: 1 1 280px;
-      position: relative;
     }
 
     .search-box input {
@@ -147,12 +171,21 @@
       color: var(--text);
       background: var(--surface-subtle);
       outline: none;
-      transition: border-color 0.15s, background 0.15s;
     }
 
     .search-box input:focus {
       border-color: var(--primary);
       background: #ffffff;
+    }
+
+    .filter-select {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: 0.9rem;
+      background: var(--surface-subtle);
+      color: var(--text);
+      cursor: pointer;
     }
 
     .action-buttons {
@@ -161,14 +194,22 @@
       gap: 10px;
     }
 
+    .edit-only {
+      display: none;
+    }
+
+    body.edit-mode .edit-only {
+      display: inline-flex;
+    }
+
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 10px 15px;
+      padding: 10px 14px;
       border-radius: var(--radius-md);
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 600;
       cursor: pointer;
       border: 1px solid transparent;
@@ -187,10 +228,6 @@
     .btn-accent {
       background: var(--accent);
       color: #ffffff;
-    }
-
-    .btn-accent:hover {
-      filter: brightness(0.94);
     }
 
     .btn-ghost {
@@ -226,12 +263,6 @@
       font-size: 0.86rem;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s;
-    }
-
-    .pill:hover {
-      border-color: var(--primary);
-      color: var(--primary);
     }
 
     .pill.active {
@@ -247,7 +278,7 @@
 
     .main-grid {
       max-width: 1240px;
-      margin: 0 auto 40px;
+      margin: 0 auto 36px;
       padding: 0 24px;
       display: grid;
       grid-template-columns: minmax(320px, 1.15fr) minmax(360px, 1.35fr);
@@ -289,7 +320,6 @@
       margin: 0;
       padding-left: 18px;
       font-size: 0.9rem;
-      color: var(--text);
     }
 
     .brief-list li {
@@ -301,8 +331,6 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
-      max-height: 760px;
-      overflow-y: auto;
     }
 
     .news-card {
@@ -406,23 +434,17 @@
     .summary-callout strong {
       display: block;
       margin-bottom: 4px;
-      color: var(--text);
     }
 
     .article-body p {
       margin: 0 0 12px;
       font-size: 0.98rem;
-      color: var(--text);
     }
 
     .article-body a:not(.source-link-btn) {
       color: var(--primary);
       text-decoration: underline;
       word-break: break-word;
-    }
-
-    .article-body a:not(.source-link-btn):hover {
-      color: var(--primary-hover);
     }
 
     .source-link-row {
@@ -455,12 +477,10 @@
       font-size: 0.86rem;
       font-weight: 600;
       text-decoration: none;
-      transition: background 0.15s ease;
     }
 
     .source-link-btn:hover {
       background: var(--primary-hover);
-      color: #ffffff;
     }
 
     .watch-box {
@@ -495,7 +515,7 @@
     }
 
     .form-card {
-      margin-bottom: 16px;
+      margin-bottom: 4px;
       padding: 16px;
       border-radius: var(--radius-md);
       background: var(--surface-subtle);
@@ -568,12 +588,25 @@
       color: var(--text-muted);
     }
 
-    .disclaimer {
+    .footer {
       max-width: 1240px;
-      margin: 0 auto 36px;
+      margin: 0 auto 40px;
       padding: 0 24px;
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .footer a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    .footer a:hover {
+      text-decoration: underline;
     }
   </style>
 </head>
@@ -585,13 +618,16 @@
           <div class="brand-badge">08:00 DAILY</div>
           <div>
             <h1>每日重點財經新聞</h1>
-            <p>彙整台股、美股與全球市場、總體經濟與科技產業晨間重點</p>
+            <p>GitHub Pages 主站 · 每日 08:00（Asia/Taipei）自動彙整台股、美股、總經與 RSS 快訊</p>
           </div>
         </div>
-        <div class="schedule-pill">
-          <span class="dot-live"></span>
-          <span>排程時間：每日 08:00（Asia/Taipei）</span>
-          <span id="currentDateLabel"></span>
+        <div class="topbar-actions">
+          <div class="schedule-pill">
+            <span class="dot-live"></span>
+            <span id="currentDateLabel"></span>
+          </div>
+          <a class="top-link" href="./news.json" target="_blank" rel="noopener noreferrer">news.json</a>
+          <a class="top-link" href="https://github.com/Richart6/news" target="_blank" rel="noopener noreferrer">Repo ↗</a>
         </div>
       </div>
     </div>
@@ -604,28 +640,25 @@
           <input
             id="searchInput"
             type="search"
-            placeholder="搜尋新聞標題、重點摘要或關鍵字（例如：半導體、利率、AI、匯率）..."
+            placeholder="搜尋新聞標題、重點摘要、來源或關鍵字..."
             aria-label="搜尋財經新聞"
           />
         </div>
+        <select id="sourceSelect" class="filter-select" aria-label="依來源篩選">
+          <option value="全部">全部來源</option>
+        </select>
         <div class="action-buttons">
-          <button id="simulateBtn" class="btn btn-accent" type="button">
-            模擬 08:00 自動更新
-          </button>
-          <button id="toggleFormBtn" class="btn btn-primary" type="button">
-            + 新增當日新聞
-          </button>
-          <button id="resetBtn" class="btn btn-ghost" type="button">
-            重設示範資料
-          </button>
+          <button id="syncBtn" class="btn btn-ghost" type="button">重新同步</button>
+          <button id="simulateBtn" class="btn btn-accent edit-only" type="button">模擬更新（本機）</button>
+          <button id="toggleFormBtn" class="btn btn-primary edit-only" type="button">+ 新增草稿（本機）</button>
         </div>
       </div>
 
-      <form id="addNewsForm" class="form-card" aria-label="新增財經新聞表單">
+      <form id="addNewsForm" class="form-card" aria-label="新增草稿表單">
         <div class="form-grid">
           <div class="field">
             <label for="newsTitle">新聞標題 *</label>
-            <input id="newsTitle" type="text" required placeholder="例如：亞太主要股市開盤表現與資金流向觀察" />
+            <input id="newsTitle" type="text" required />
           </div>
           <div class="field">
             <label for="newsCategory">分類 *</label>
@@ -637,25 +670,25 @@
             </select>
           </div>
           <div class="field">
-            <label for="newsSource">來源／時段標籤</label>
-            <input id="newsSource" type="text" value="晨間快報 · 08:00" />
+            <label for="newsSource">來源</label>
+            <input id="newsSource" type="text" value="本機草稿" />
           </div>
         </div>
         <div class="field" style="margin-bottom: 12px;">
-          <label for="newsSummary">重點摘要（1–2 句話）*</label>
-          <input id="newsSummary" type="text" required placeholder="扼要說明事件重點與市場影響" />
+          <label for="newsSummary">重點摘要 *</label>
+          <input id="newsSummary" type="text" required />
         </div>
         <div class="field" style="margin-bottom: 12px;">
           <label for="newsBody">新聞內文 *</label>
-          <textarea id="newsBody" required placeholder="輸入完整新聞內容或晨間觀察重點..."></textarea>
+          <textarea id="newsBody" required></textarea>
         </div>
         <div class="field" style="margin-bottom: 12px;">
           <label for="newsWatch">後續觀察重點</label>
-          <input id="newsWatch" type="text" placeholder="例如：留意成交量變化、法說會指引或重要經濟數據公布" />
+          <input id="newsWatch" type="text" />
         </div>
         <div style="display: flex; gap: 10px; justify-content: flex-end;">
           <button id="cancelFormBtn" class="btn btn-ghost" type="button">取消</button>
-          <button class="btn btn-primary" type="submit">發布至今日清單</button>
+          <button class="btn btn-primary" type="submit">加入本機清單</button>
         </div>
       </form>
 
@@ -668,14 +701,14 @@
           <button class="pill" data-category="科技與產業" type="button">科技與產業</button>
         </div>
         <div class="meta-status">
-          最後更新：<strong id="lastUpdatedLabel">--</strong> · 顯示 <strong id="countLabel">0</strong> 則新聞
+          最後更新：<strong id="lastUpdatedLabel">--</strong> · 顯示 <strong id="countLabel">0</strong> 則
         </div>
       </div>
     </div>
   </section>
 
   <main class="main-grid">
-    <section class="panel" aria-label="今日重點新聞列表">
+    <section class="panel" aria-label="新聞列表">
       <div class="brief-box">
         <h2 class="brief-title">
           <span>今日 08:00 晨間重點摘要</span>
@@ -691,8 +724,11 @@
     </article>
   </main>
 
-  <footer class="disclaimer">
-    提示：本頁面會優先讀取同目錄的 <code>news.json</code>，若無法讀取或格式異常則退回內建示範資料；頁面內的手動新增或模擬更新會暫存於瀏覽器 <code>localStorage</code>，若要讓所有訪客看到新內容，請更新 GitHub 上的 <code>news.json</code> 並 Commit。
+  <footer class="footer">
+    <div>資料來源：GitHub Actions 自動更新之 <code>news.json</code>（需要本機測試按鈕請在網址加上 <code>?edit=1</code>）。</div>
+    <div>
+      <a href="https://sites.google.com/mail1111.com/news/" target="_blank" rel="noopener noreferrer">協作平台備援頁 ↗</a>
+    </div>
   </footer>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -701,6 +737,11 @@
     const STORAGE_KEY = "daily_finance_news_items_v1";
     const UPDATED_KEY = "daily_finance_news_last_updated_v1";
     const NEWS_JSON_PATH = "./news.json";
+    const IS_EDIT_MODE = new URLSearchParams(window.location.search).get("edit") === "1";
+
+    if (IS_EDIT_MODE) {
+      document.body.classList.add("edit-mode");
+    }
 
     const DEFAULT_NEWS = [
       {
@@ -709,112 +750,19 @@
         title: "台股早盤聚焦權值股與供應鏈拉貨節奏，量能成短線關鍵",
         time: "08:00",
         source: "台股晨報",
-        isMorningBatch: true,
+        isNew: false,
         summary: "電子權值與伺服器供應鏈仍是市場焦點，早盤觀察外資期現貨動向與大盤量能是否溫和放大。",
-        body: [
-          "台股進入早盤觀察時段，市場焦點集中在大型半導體與 AI 伺服器供應鏈的訂單能見度與拉貨節奏。部分先前漲多的族群出現高檔震盪，資金則在基本面穩健或具殖利率題材的標的間輪動。",
-          "交易員指出，開盤後 30 分鐘的成交量變化與台幣匯率走勢，將是判斷當日資金是否續留權值股的重要訊號。"
-        ],
-        watch: "留意開盤量能是否高於近期均量、權值股撐盤力道及台幣匯率波動。",
-        keywords: ["台股", "權值股", "AI供應鏈", "成交量"]
-      },
-      {
-        id: "us-1",
-        category: "美股與全球",
-        title: "美股收盤震盪分化，市場重新定價企業獲利與估值水準",
-        time: "08:00",
-        source: "全球市場快訊",
-        isMorningBatch: true,
-        summary: "美股主要指數呈現分歧走勢，資金對具備實質現金流與明確獲利成長的企業相對青睞。",
-        body: [
-          "前一交易日美股收盤表現分歧，大型科技股與循環類股走勢互見。隨著市場對未來幾季企業盈餘成長速度的檢視更為嚴格，財報展望與資本支出報酬率成為股價反應的核心。",
-          "債市殖利率與美元指數的微幅變動，也持續影響跨國企業匯兌與高估值資產的折現率評估。"
-        ],
-        watch: "觀察美股期貨盤前走勢、10 年期公債殖利率與大型科技股後續指引。",
-        keywords: ["美股", "企業獲利", "公債殖利率", "資金輪動"]
-      },
-      {
-        id: "macro-1",
-        category: "總體經濟",
-        title: "通膨降溫路徑與央行利率前景拉鋸，固定收益市場審慎觀望",
-        time: "08:00",
-        source: "總經觀察",
-        isMorningBatch: true,
-        summary: "服務類價格黏性與就業市場韌性仍受關注，市場對後續降息節奏保持審慎。",
-        body: [
-          "全球總體經濟焦點持續圍繞在通膨回落速度與主要央行政策利率路徑。雖然部分商品價格壓力趨緩，但薪資與服務成本仍讓決策官員傾向以數據為依歸，避免過早放寬政策。",
-          "機構法人普遍認為，在經濟數據尚未出現明確轉向訊號前，利率預期可能隨單一數據公布而出現較大震盪。"
-        ],
-        watch: "追蹤最新就業、物價與採購經理人指數（PMI）數據，以及央行官員談話。",
-        keywords: ["總體經濟", "利率路徑", "通膨", "PMI"]
-      },
-      {
-        id: "tech-1",
-        category: "科技與產業",
-        title: "資料中心擴建帶動先進封裝與散熱需求，企業導入 AI 轉向實務落地",
-        time: "08:00",
-        source: "產業研究",
-        isMorningBatch: true,
-        summary: "從算力建置到企業內部流程自動化，硬體瓶頸改善與軟體應用變現速度備受矚目。",
-        body: [
-          "科技產業方面，雲端服務商與企業端對高效能運算的投入仍在推進，帶動先進封裝、高速傳輸與液冷散熱等次產業維持高討論度。同時，企業導入生成式 AI 的重心正從概念驗證走向成本控管與工作流整合。",
-          "產業分析師提醒，不同零組件的擴產進度與毛利率表現將逐步拉開差距，需區分短線題材與實質營收貢獻。"
-        ],
-        watch: "關注先進封裝產能開出進度、散熱方案滲透率與企業軟體訂閱續約率。",
-        keywords: ["AI 算力", "先進封裝", "散熱", "企業應用"]
-      }
-    ];
-
-    const AUTO_BATCH_POOL = [
-      {
-        category: "台股市場",
-        title: "【08:00 自動更新】金融與高股息族群受存股族關注，防禦配置升溫",
-        time: "08:00",
-        source: "08:00 晨間排程",
-        isMorningBatch: true,
-        summary: "盤勢震盪之際，具備穩定配息與獲利底氣的金融與防禦型標的吸引穩健型買盤。",
-        body: [
-          "在盤面波動加劇的環境下，部分投資人將焦點轉向獲利穩健的金融股與高股息概念，作為投組中的防禦緩衝。",
-          "法人建議檢視標的的實際填息紀錄與配息來源是否來自本業獲利，避免只看單一年度殖利率數字。"
-        ],
-        watch: "留意金融股法說會釋出的放貸利差、手續費收入與投資部位評價。",
-        keywords: ["金融股", "高股息", "防禦配置", "晨間更新"]
-      },
-      {
-        category: "美股與全球",
-        title: "【08:00 自動更新】原油與大宗商品價格波動，能源與航運成本受關注",
-        time: "08:00",
-        source: "08:00 晨間排程",
-        isMorningBatch: true,
-        summary: "地緣局勢與供需預期牽動能源與航運報價，上下游成本轉嫁能力成為觀察重點。",
-        body: [
-          "國際能源與原物料市場近期受供需預期與航線調整影響而出現波動，對航空、物流、化工與製造業的燃料及運輸成本產生連鎖效應。",
-          "市場正評估原物料價格變化是否會再次推升輸入性通膨，進而影響企業毛利表現。"
-        ],
-        watch: "觀察國際油價走勢、運價指數變化與下游製造業成本轉嫁情況。",
-        keywords: ["原油", "大宗商品", "航運成本", "毛利率"]
-      },
-      {
-        category: "科技與產業",
-        title: "【08:00 自動更新】消費性電子新品與記憶體報價節奏，供應鏈庫存健康度受檢視",
-        time: "08:00",
-        source: "08:00 晨間排程",
-        isMorningBatch: true,
-        summary: "終端需求復甦力道仍需觀察，記憶體與零組件報價走勢反映客戶備貨態度。",
-        body: [
-          "消費性電子與記憶體供應鏈近期走勢呈現結構性差異，高階產品需求相對穩健，一般消費品則視促銷與換機週期而定。",
-          "供應鏈普遍維持審慎控管庫存的策略，避免因終端銷售不如預期而面臨跌價壓力。"
-        ],
-        watch: "追蹤記憶體合約價、通路庫存天數與新品上市後的市場回饋。",
-        keywords: ["記憶體", "消費電子", "庫存去化", "供應鏈"]
+        body: ["台股進入早盤觀察時段，焦點集中在大型半導體與 AI 伺服器供應鏈。"],
+        watch: "留意開盤量能與匯率波動。",
+        keywords: ["台股", "權值股"]
       }
     ];
 
     let newsItems = [];
     let selectedCategory = "全部";
+    let selectedSource = "全部";
     let searchQuery = "";
     let selectedNewsId = null;
-    let autoBatchCursor = 0;
 
     const newsListEl = document.getElementById("newsList");
     const readerPanelEl = document.getElementById("readerPanel");
@@ -824,17 +772,17 @@
     const lastUpdatedLabelEl = document.getElementById("lastUpdatedLabel");
     const countLabelEl = document.getElementById("countLabel");
     const searchInputEl = document.getElementById("searchInput");
+    const sourceSelectEl = document.getElementById("sourceSelect");
     const categoryPillsEl = document.getElementById("categoryPills");
+    const syncBtnEl = document.getElementById("syncBtn");
     const simulateBtnEl = document.getElementById("simulateBtn");
     const toggleFormBtnEl = document.getElementById("toggleFormBtn");
-    const resetBtnEl = document.getElementById("resetBtn");
     const addNewsFormEl = document.getElementById("addNewsForm");
     const cancelFormBtnEl = document.getElementById("cancelFormBtn");
     const toastEl = document.getElementById("toast");
 
     function formatTodayTaipei() {
-      const now = new Date();
-      return now.toLocaleDateString("zh-TW", {
+      return new Date().toLocaleDateString("zh-TW", {
         timeZone: "Asia/Taipei",
         year: "numeric",
         month: "2-digit",
@@ -843,192 +791,20 @@
       });
     }
 
-    function formatNowStamp() {
-      const now = new Date();
-      return now.toLocaleString("zh-TW", {
-        timeZone: "Asia/Taipei",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false
-      });
-    }
-
     function showToast(message) {
       toastEl.textContent = message;
       toastEl.classList.add("show");
       clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => {
-        toastEl.classList.remove("show");
-      }, 2800);
+      showToast._timer = setTimeout(() => toastEl.classList.remove("show"), 2600);
     }
 
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(newsItems));
-        localStorage.setItem(UPDATED_KEY, lastUpdatedLabelEl.textContent);
-      } catch (err) {
-        // 忽略無痕模式或儲存空間限制錯誤
-      }
-    }
-
-    function normalizeNewsList(rawList) {
-      if (!Array.isArray(rawList)) return [];
-      return rawList
-        .filter((item) => item && typeof item === "object" && item.title)
-        .map((item, idx) => ({
-          id: item.id || `json-${idx}-${Date.now()}`,
-          category: item.category || "台股市場",
-          title: String(item.title),
-          time: item.time || "08:00",
-          source: item.source || "news.json",
-          isMorningBatch: Boolean(item.isMorningBatch),
-          isNew: Boolean(item.isNew),
-          summary: String(item.summary || ""),
-          body: Array.isArray(item.body)
-            ? item.body.map(String)
-            : item.body
-              ? [String(item.body)]
-              : [],
-          watch: item.watch ? String(item.watch) : "",
-          keywords: Array.isArray(item.keywords) ? item.keywords.map(String) : []
-        }));
-    }
-
-    async function loadNewsFromJson() {
-      const todayStr = formatTodayTaipei();
-      currentDateLabelEl.textContent = `· ${todayStr}`;
-      briefDateBadgeEl.textContent = todayStr;
-
-      try {
-        const res = await fetch(`${NEWS_JSON_PATH}?t=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        const data = await res.json();
-        const rawItems = Array.isArray(data) ? data : data && data.items;
-        const normalized = normalizeNewsList(rawItems);
-
-        if (normalized.length > 0) {
-          newsItems = normalized;
-          lastUpdatedLabelEl.textContent =
-            (!Array.isArray(data) && data && data.lastUpdated) || `${todayStr} 08:00（news.json）`;
-          selectedNewsId = newsItems[0].id;
-          saveState();
-          render();
-          return;
-        }
-      } catch (err) {
-        // 無法讀取 news.json 或格式異常時，改用本機快取或內建示範資料作為備援
-      }
-
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        const savedUpdated = localStorage.getItem(UPDATED_KEY);
-        if (saved) {
-          const parsed = normalizeNewsList(JSON.parse(saved));
-          if (parsed.length > 0) {
-            newsItems = parsed;
-            lastUpdatedLabelEl.textContent = savedUpdated || `${todayStr} 08:00（本機快取）`;
-            selectedNewsId = newsItems[0].id;
-            render();
-            return;
-          }
-        }
-      } catch (err) {
-        // 退回預設資料
-      }
-
-      newsItems = structuredClone(DEFAULT_NEWS);
-      lastUpdatedLabelEl.textContent = `${todayStr} 08:00（預設示範）`;
-      selectedNewsId = newsItems[0].id;
-      saveState();
-      render();
-    }
-
-    function getFilteredNews() {
-      const q = searchQuery.trim().toLowerCase();
-      return newsItems.filter((item) => {
-        const matchCategory = selectedCategory === "全部" || item.category === selectedCategory;
-        if (!matchCategory) return false;
-        if (!q) return true;
-        const hay = [
-          item.title,
-          item.summary,
-          item.category,
-          item.watch || "",
-          ...(item.body || []),
-          ...(item.keywords || [])
-        ]
-          .join(" ")
-          .toLowerCase();
-        return hay.includes(q);
-      });
-    }
-
-    function renderMorningBrief() {
-      const topItems = newsItems.slice(0, 3);
-      briefListEl.innerHTML = topItems
-        .map((item) => `<li><strong>[${escapeHtml(item.category)}]</strong> ${escapeHtml(item.title)}</li>`)
-        .join("");
-    }
-
-    function renderNewsList(filtered) {
-      countLabelEl.textContent = String(filtered.length);
-
-      if (filtered.length === 0) {
-        newsListEl.innerHTML = `
-          <div class="empty-state">
-            找不到符合「${escapeHtml(searchQuery || selectedCategory)}」的新聞，請試試其他關鍵字或切回「全部」。
-          </div>
-        `;
-        readerPanelEl.innerHTML = `
-          <div class="empty-state">目前沒有可顯示的新聞內容。</div>
-        `;
-        return;
-      }
-
-      if (!filtered.some((n) => n.id === selectedNewsId)) {
-        selectedNewsId = filtered[0].id;
-      }
-
-      newsListEl.innerHTML = filtered
-        .map((item) => {
-          const activeClass = item.id === selectedNewsId ? "active" : "";
-          const badgeHtml = item.isNew
-            ? `<span class="tag tag-new">今日新增</span>`
-            : `<span class="tag">${escapeHtml(item.category)}</span>`;
-          return `
-            <div class="news-card ${activeClass}" data-id="${escapeHtml(item.id)}" role="button" tabindex="0">
-              <div class="news-card-meta">
-                ${badgeHtml}
-                <span>${escapeHtml(item.source || "財經快訊")}</span>
-                <span>· ${escapeHtml(item.time || "08:00")}</span>
-              </div>
-              <h3>${escapeHtml(item.title)}</h3>
-              <p>${escapeHtml(item.summary)}</p>
-            </div>
-          `;
-        })
-        .join("");
-
-      newsListEl.querySelectorAll(".news-card").forEach((card) => {
-        const selectHandler = () => {
-          selectedNewsId = card.getAttribute("data-id");
-          render();
-        };
-        card.addEventListener("click", selectHandler);
-        card.addEventListener("keydown", (e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            selectHandler();
-          }
-        });
-      });
-
-      const current = filtered.find((n) => n.id === selectedNewsId) || filtered[0];
-      renderReader(current);
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
     function isSafeHttpUrl(rawUrl) {
@@ -1061,23 +837,15 @@
     function isSummaryRedundant(title, summary) {
       const normTitle = normalizeForCompare(title);
       const normSummary = normalizeForCompare(summary);
-
-      if (!normSummary) return true;
-      if (normTitle === normSummary) return true;
-
+      if (!normSummary || normTitle === normSummary) return true;
       const shorter = normTitle.length <= normSummary.length ? normTitle : normSummary;
       const longer = normTitle.length > normSummary.length ? normTitle : normSummary;
-      if (shorter.length >= 12 && longer.includes(shorter)) {
-        const ratio = shorter.length / longer.length;
-        if (ratio >= 0.78) return true;
-      }
-      return false;
+      return shorter.length >= 12 && longer.includes(shorter) && shorter.length / longer.length >= 0.78;
     }
 
     function renderParagraphHtml(paragraph) {
       const text = String(paragraph ?? "");
       const prefix = "原文連結：";
-
       if (text.startsWith(prefix)) {
         const url = text.slice(prefix.length).trim();
         if (isSafeHttpUrl(url)) {
@@ -1085,12 +853,7 @@
           return `
             <div class="source-link-row">
               <span class="source-link-label">來源報導</span>
-              <a
-                class="source-link-btn"
-                href="${safeHref}"
-                target="_blank"
-                rel="noopener noreferrer"
-              >前往閱讀原文 ↗</a>
+              <a class="source-link-btn" href="${safeHref}" target="_blank" rel="noopener noreferrer">前往閱讀原文 ↗</a>
             </div>
           `;
         }
@@ -1100,23 +863,123 @@
       let lastIndex = 0;
       let htmlOut = "";
       let match;
-
       while ((match = urlRegex.exec(text)) !== null) {
         htmlOut += escapeHtml(text.slice(lastIndex, match.index));
-
         const candidateUrl = match[1];
         if (isSafeHttpUrl(candidateUrl)) {
           const safeHref = escapeHtml(candidateUrl);
-          const shortLabel = escapeHtml(formatShortUrlLabel(candidateUrl));
-          htmlOut += `<a href="${safeHref}" target="_blank" rel="noopener noreferrer" title="${safeHref}">${shortLabel}</a>`;
+          htmlOut += `<a href="${safeHref}" target="_blank" rel="noopener noreferrer" title="${safeHref}">${escapeHtml(formatShortUrlLabel(candidateUrl))}</a>`;
         } else {
           htmlOut += escapeHtml(candidateUrl);
         }
         lastIndex = urlRegex.lastIndex;
       }
-
       htmlOut += escapeHtml(text.slice(lastIndex));
       return `<p>${htmlOut}</p>`;
+    }
+
+    function normalizeNewsList(rawList) {
+      if (!Array.isArray(rawList)) return [];
+      return rawList
+        .filter((item) => item && typeof item === "object" && item.title)
+        .map((item, idx) => ({
+          id: item.id || `json-${idx}-${Date.now()}`,
+          category: item.category || "台股市場",
+          title: String(item.title),
+          time: item.time || "08:00",
+          source: item.source || "news.json",
+          isNew: Boolean(item.isNew),
+          summary: String(item.summary || ""),
+          body: Array.isArray(item.body) ? item.body.map(String) : item.body ? [String(item.body)] : [],
+          watch: item.watch ? String(item.watch) : "",
+          keywords: Array.isArray(item.keywords) ? item.keywords.map(String) : []
+        }));
+    }
+
+    function rebuildSourceOptions() {
+      const sources = Array.from(new Set(newsItems.map((n) => n.source || "news.json")));
+      const prev = selectedSource;
+      sourceSelectEl.innerHTML = `<option value="全部">全部來源</option>`;
+      sources.forEach((src) => {
+        const opt = document.createElement("option");
+        opt.value = src;
+        opt.textContent = src;
+        sourceSelectEl.appendChild(opt);
+      });
+      selectedSource = sources.includes(prev) ? prev : "全部";
+      sourceSelectEl.value = selectedSource;
+    }
+
+    async function loadNewsFromJson(preferLocalDraft = false) {
+      const todayStr = formatTodayTaipei();
+      currentDateLabelEl.textContent = `· ${todayStr}`;
+      briefDateBadgeEl.textContent = todayStr;
+
+      if (preferLocalDraft && IS_EDIT_MODE) {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          const savedUpdated = localStorage.getItem(UPDATED_KEY);
+          if (saved) {
+            const parsed = normalizeNewsList(JSON.parse(saved));
+            if (parsed.length > 0) {
+              newsItems = parsed;
+              lastUpdatedLabelEl.textContent = savedUpdated || `${todayStr}（本機草稿）`;
+              selectedNewsId = newsItems[0].id;
+              rebuildSourceOptions();
+              render();
+              return;
+            }
+          }
+        } catch {}
+      }
+
+      try {
+        const res = await fetch(`${NEWS_JSON_PATH}?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const rawItems = Array.isArray(data) ? data : data && data.items;
+        const normalized = normalizeNewsList(rawItems);
+        if (normalized.length > 0) {
+          newsItems = normalized;
+          lastUpdatedLabelEl.textContent = (!Array.isArray(data) && data?.lastUpdated) || `${todayStr} 08:00`;
+          selectedNewsId = newsItems[0].id;
+          rebuildSourceOptions();
+          render();
+          return;
+        }
+      } catch {}
+
+      newsItems = structuredClone(DEFAULT_NEWS);
+      lastUpdatedLabelEl.textContent = `${todayStr}（預設示範）`;
+      selectedNewsId = newsItems[0].id;
+      rebuildSourceOptions();
+      render();
+    }
+
+    function getFilteredNews() {
+      const q = searchQuery.trim().toLowerCase();
+      return newsItems.filter((item) => {
+        if (selectedCategory !== "全部" && item.category !== selectedCategory) return false;
+        if (selectedSource !== "全部" && (item.source || "news.json") !== selectedSource) return false;
+        if (!q) return true;
+        const hay = [
+          item.title,
+          item.summary,
+          item.category,
+          item.source || "",
+          item.watch || "",
+          ...(item.body || []),
+          ...(item.keywords || [])
+        ].join(" ").toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function renderMorningBrief() {
+      briefListEl.innerHTML = newsItems
+        .slice(0, 3)
+        .map((item) => `<li><strong>[${escapeHtml(item.category)}]</strong> ${escapeHtml(item.title)}</li>`)
+        .join("");
     }
 
     function renderReader(item) {
@@ -1126,22 +989,10 @@
         if (trimmed.startsWith("原文連結：")) return true;
         return !(idx === 0 && isSummaryRedundant(item.title, trimmed));
       });
-
-      const paragraphsHtml = filteredBody
-        .map((p) => renderParagraphHtml(p))
-        .join("");
-      const keywordsHtml = (item.keywords || [])
-        .map((kw) => `<span class="kw">#${escapeHtml(kw)}</span>`)
-        .join("");
-
-      const showSummaryCallout = !isSummaryRedundant(item.title, item.summary);
-      const summaryHtml = showSummaryCallout
-        ? `
-          <div class="summary-callout">
-            <strong>重點摘要</strong>
-            <span>${escapeHtml(item.summary)}</span>
-          </div>
-        `
+      const paragraphsHtml = filteredBody.map((p) => renderParagraphHtml(p)).join("");
+      const keywordsHtml = (item.keywords || []).map((kw) => `<span class="kw">#${escapeHtml(kw)}</span>`).join("");
+      const summaryHtml = !isSummaryRedundant(item.title, item.summary)
+        ? `<div class="summary-callout"><strong>重點摘要</strong><span>${escapeHtml(item.summary)}</span></div>`
         : "";
 
       readerPanelEl.innerHTML = `
@@ -1149,18 +1000,12 @@
           <span class="tag">${escapeHtml(item.category)}</span>
           ${item.isNew ? `<span class="tag tag-new">今日新增</span>` : ""}
           <span>${escapeHtml(item.source || "財經快訊")}</span>
-          <span>· 發布時間 ${escapeHtml(item.time || "08:00")}</span>
+          <span>· ${escapeHtml(item.time || "08:00")}</span>
         </div>
         <h2 class="reader-title">${escapeHtml(item.title)}</h2>
         ${summaryHtml}
-        <div class="article-body">
-          ${paragraphsHtml}
-        </div>
-        ${
-          item.watch
-            ? `<div class="watch-box"><strong>後續觀察重點</strong><span>${escapeHtml(item.watch)}</span></div>`
-            : ""
-        }
+        <div class="article-body">${paragraphsHtml}</div>
+        ${item.watch ? `<div class="watch-box"><strong>後續觀察重點</strong><span>${escapeHtml(item.watch)}</span></div>` : ""}
         ${keywordsHtml ? `<div class="keywords">${keywordsHtml}</div>` : ""}
       `;
     }
@@ -1168,20 +1013,63 @@
     function render() {
       renderMorningBrief();
       const filtered = getFilteredNews();
-      renderNewsList(filtered);
-    }
+      countLabelEl.textContent = String(filtered.length);
 
-    function escapeHtml(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
+      if (filtered.length === 0) {
+        newsListEl.innerHTML = `<div class="empty-state">找不到符合條件的新聞。</div>`;
+        readerPanelEl.innerHTML = `<div class="empty-state">目前沒有可顯示的新聞內容。</div>`;
+        return;
+      }
+
+      if (!filtered.some((n) => n.id === selectedNewsId)) {
+        selectedNewsId = filtered[0].id;
+      }
+
+      newsListEl.innerHTML = filtered
+        .map((item) => {
+          const activeClass = item.id === selectedNewsId ? "active" : "";
+          const badgeHtml = item.isNew
+            ? `<span class="tag tag-new">今日新增</span>`
+            : `<span class="tag">${escapeHtml(item.category)}</span>`;
+          return `
+            <div class="news-card ${activeClass}" data-id="${escapeHtml(item.id)}" role="button" tabindex="0">
+              <div class="news-card-meta">
+                ${badgeHtml}
+                <span>${escapeHtml(item.source || "財經快訊")}</span>
+                <span>· ${escapeHtml(item.time || "08:00")}</span>
+              </div>
+              <h3>${escapeHtml(item.title)}</h3>
+              <p>${escapeHtml(item.summary)}</p>
+            </div>
+          `;
+        })
+        .join("");
+
+      newsListEl.querySelectorAll(".news-card").forEach((card) => {
+        const pick = () => {
+          selectedNewsId = card.getAttribute("data-id");
+          render();
+        };
+        card.addEventListener("click", pick);
+        card.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            pick();
+          }
+        });
+      });
+
+      const current = filtered.find((n) => n.id === selectedNewsId) || filtered[0];
+      renderReader(current);
     }
 
     searchInputEl.addEventListener("input", (e) => {
       searchQuery = e.target.value;
+      render();
+    });
+
+    sourceSelectEl.addEventListener("change", (e) => {
+      selectedSource = e.target.value;
       render();
     });
 
@@ -1194,30 +1082,38 @@
       render();
     });
 
+    syncBtnEl.addEventListener("click", async () => {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(UPDATED_KEY);
+      } catch {}
+      await loadNewsFromJson(false);
+      showToast("已重新同步線上 news.json");
+    });
+
     simulateBtnEl.addEventListener("click", () => {
-      const template = AUTO_BATCH_POOL[autoBatchCursor % AUTO_BATCH_POOL.length];
-      autoBatchCursor += 1;
-
-      const newItem = {
-        ...structuredClone(template),
-        id: `auto-${Date.now()}`,
+      const item = {
+        id: `sim-${Date.now()}`,
+        category: "台股市場",
+        title: "【本機模擬】08:00 晨間快報測試項目",
         time: "08:00",
-        isNew: true
+        source: "本機模擬",
+        isNew: true,
+        summary: "僅存在目前瀏覽器的模擬快報。",
+        body: ["此項目不會寫入 GitHub。"],
+        watch: "確認版面與閱讀區互動。",
+        keywords: ["本機模擬"]
       };
-
-      newsItems.unshift(newItem);
-      selectedNewsId = newItem.id;
-      lastUpdatedLabelEl.textContent = `${formatTodayTaipei()} 08:00（已模擬更新）`;
-      saveState();
+      newsItems.unshift(item);
+      selectedNewsId = item.id;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(newsItems));
+      rebuildSourceOptions();
       render();
-      showToast("已模擬每日 08:00 更新，新增一則晨間財經新聞");
+      showToast("已新增本機模擬項目");
     });
 
     toggleFormBtnEl.addEventListener("click", () => {
       addNewsFormEl.classList.toggle("open");
-      if (addNewsFormEl.classList.contains("open")) {
-        document.getElementById("newsTitle").focus();
-      }
     });
 
     cancelFormBtnEl.addEventListener("click", () => {
@@ -1228,60 +1124,32 @@
     addNewsFormEl.addEventListener("submit", (e) => {
       e.preventDefault();
       const title = document.getElementById("newsTitle").value.trim();
-      const category = document.getElementById("newsCategory").value;
-      const source = document.getElementById("newsSource").value.trim() || "手動新增";
       const summary = document.getElementById("newsSummary").value.trim();
       const bodyRaw = document.getElementById("newsBody").value.trim();
-      const watch = document.getElementById("newsWatch").value.trim();
-
       if (!title || !summary || !bodyRaw) return;
-
-      const bodyParagraphs = bodyRaw
-        .split(/\n+/)
-        .map((line) => line.trim())
-        .filter(Boolean);
-
-      const newItem = {
-        id: `custom-${Date.now()}`,
-        category,
+      const item = {
+        id: `draft-${Date.now()}`,
+        category: document.getElementById("newsCategory").value,
         title,
-        time: formatNowStamp().split(" ").pop() || "08:00",
-        source,
+        time: "08:00",
+        source: document.getElementById("newsSource").value.trim() || "本機草稿",
         isNew: true,
         summary,
-        body: bodyParagraphs,
-        watch,
-        keywords: [category, "今日重點"]
+        body: bodyRaw.split(/\n+/).map((s) => s.trim()).filter(Boolean),
+        watch: document.getElementById("newsWatch").value.trim(),
+        keywords: ["本機草稿"]
       };
-
-      newsItems.unshift(newItem);
-      selectedNewsId = newItem.id;
-      lastUpdatedLabelEl.textContent = formatNowStamp();
-      saveState();
+      newsItems.unshift(item);
+      selectedNewsId = item.id;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(newsItems));
       addNewsFormEl.reset();
       addNewsFormEl.classList.remove("open");
+      rebuildSourceOptions();
       render();
-      showToast("已新增新聞至今日重點清單");
+      showToast("已加入本機草稿");
     });
 
-    resetBtnEl.addEventListener("click", async () => {
-      try {
-        localStorage.removeItem(STORAGE_KEY);
-        localStorage.removeItem(UPDATED_KEY);
-      } catch (err) {
-        // 忽略儲存空間錯誤
-      }
-      selectedCategory = "全部";
-      searchQuery = "";
-      searchInputEl.value = "";
-      categoryPillsEl.querySelectorAll(".pill").forEach((p) => {
-        p.classList.toggle("active", p.getAttribute("data-category") === "全部");
-      });
-      await loadNewsFromJson();
-      showToast("已重新同步 news.json 與預設資料");
-    });
-
-    loadNewsFromJson();
+    loadNewsFromJson(true);
   </script>
 </body>
 </html>
