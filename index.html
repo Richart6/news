@@ -378,7 +378,6 @@
 
     .card-detail {
       margin-top: 14px;
-      padding-top: 14px;
       border-top: 1px solid rgba(15, 76, 129, 0.18);
       background: #ffffff;
       border-radius: var(--radius-sm);
@@ -906,7 +905,7 @@
         }
       } catch {}
 
-      newsItems = structuredClone(DEFAULT_NEWS);
+      newsItems = DEFAULT_NEWS.map((item) => ({ ...item, body: [...item.body], keywords: [...item.keywords] }));
       lastUpdatedLabelEl.textContent = `${todayStr}（預設示範）`;
       expandedNewsId = newsItems[0].id;
       rebuildSourceOptions();
@@ -1026,4 +1025,82 @@
     });
 
     categoryPillsEl.addEventListener("click", (e) => {
-      const
+      const btn = e.target.closest(".pill");
+      if (!btn) return;
+      selectedCategory = btn.getAttribute("data-category");
+      categoryPillsEl.querySelectorAll(".pill").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      render();
+    });
+
+    syncBtnEl.addEventListener("click", async () => {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(UPDATED_KEY);
+      } catch {}
+      await loadNewsFromJson(false);
+      showToast("已重新同步線上 news.json");
+    });
+
+    simulateBtnEl.addEventListener("click", () => {
+      const item = {
+        id: `sim-${Date.now()}`,
+        category: "台股市場",
+        title: "【本機模擬】08:00 晨間快報測試項目",
+        time: "08:00",
+        source: "本機模擬",
+        isNew: true,
+        summary: "僅存在目前瀏覽器的模擬快報。",
+        body: ["此項目不會寫入 GitHub。"],
+        watch: "確認單欄展開與字體大小。",
+        keywords: ["本機模擬"]
+      };
+      newsItems.unshift(item);
+      expandedNewsId = item.id;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(newsItems));
+      rebuildSourceOptions();
+      render();
+      showToast("已新增本機模擬項目");
+    });
+
+    toggleFormBtnEl.addEventListener("click", () => {
+      addNewsFormEl.classList.toggle("open");
+    });
+
+    cancelFormBtnEl.addEventListener("click", () => {
+      addNewsFormEl.classList.remove("open");
+      addNewsFormEl.reset();
+    });
+
+    addNewsFormEl.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = document.getElementById("newsTitle").value.trim();
+      const summary = document.getElementById("newsSummary").value.trim();
+      const bodyRaw = document.getElementById("newsBody").value.trim();
+      if (!title || !summary || !bodyRaw) return;
+      const item = {
+        id: `draft-${Date.now()}`,
+        category: document.getElementById("newsCategory").value,
+        title,
+        time: "08:00",
+        source: document.getElementById("newsSource").value.trim() || "本機草稿",
+        isNew: true,
+        summary,
+        body: bodyRaw.split(/\n+/).map((s) => s.trim()).filter(Boolean),
+        watch: document.getElementById("newsWatch").value.trim(),
+        keywords: ["本機草稿"]
+      };
+      newsItems.unshift(item);
+      expandedNewsId = item.id;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(newsItems));
+      addNewsFormEl.reset();
+      addNewsFormEl.classList.remove("open");
+      rebuildSourceOptions();
+      render();
+      showToast("已加入本機草稿");
+    });
+
+    loadNewsFromJson(true);
+  </script>
+</body>
+</html>
