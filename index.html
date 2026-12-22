@@ -1,231 +1,1177 @@
-from __future__ import annotations
-
-import datetime
-import hashlib
-import html
-import json
-import re
-import urllib.request
-import xml.etree.ElementTree as ET
-from email.utils import parsedate_to_datetime
-from pathlib import Path
-from zoneinfo import ZoneInfo
-
-TZ_TAIPEI = ZoneInfo("Asia/Taipei")
-RETENTION_DAYS = 7
-NEWS_JSON_PATH = Path("news.json")
-
-RSS_FEEDS = [
-    {
-        "source": "Google 新聞 RSS",
-        "default_category": "台股市場",
-        "url": "https://news.google.com/rss/search?q=%E5%8F%B0%E8%82%A1+OR+%E5%8F%B0%E7%A9%8D%E9%9B%BB&hl=zh-TW&gl=TW&ceid=TW:zh-Hant",
-    },
-    {
-        "source": "Google 新聞 RSS",
-        "default_category": "美股與全球",
-        "url": "https://news.google.com/rss/search?q=%E7%BE%8E%E8%82%A1+OR+%E8%B2%BB%E5%8D%8A+OR+AI&hl=zh-TW&gl=TW&ceid=TW:zh-Hant",
-    },
-    {
-        "source": "中央社財經 RSS",
-        "default_category": "總體經濟",
-        "url": "https://feeds.feedburner.com/rsscna/finance",
-    },
-]
-
-TECH_KEYWORDS = (
-    "輝達", "nvidia", "台積電", "環球晶", "晶圓", "ai", "晶片", "半導體",
-    "雲端", "neocloud", "csp", "算力", "伺服器", "網通", "資安", "封裝", "asic",
-)
-
-
-def strip_html(raw: str) -> str:
-    text = re.sub(r"<[^>]+>", " ", raw or "")
-    text = html.unescape(text)
-    return re.sub(r"\s+", " ", text).strip()
-
-
-def normalize_title(title: str) -> str:
-    cleaned = re.sub(r"\s*[-–—|｜]\s*[^-–—|｜]+$", "", title or "").strip().lower()
-    return re.sub(r"[\s\W_]+", "", cleaned)
-
-
-def parse_rss_date_to_iso(raw_date: str, fallback_today: str) -> str:
-    if raw_date:
-        try:
-            dt = parsedate_to_datetime(raw_date)
-            if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=datetime.timezone.utc)
-            return dt.astimezone(TZ_TAIPEI).strftime("%Y-%m-%d")
-        except Exception:
-            pass
-    m = re.search(r"\b(\d{4})[-/](\d{1,2})[-/](\d{1,2})\b", raw_date or "")
-    if m:
-        return f"{m.group(1)}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
-    return fallback_today
-
-
-def extract_date_from_item(item: dict, fallback_today: str) -> str:
-    for key in ("date", "publishedAt", "published"):
-        val = str(item.get(key) or "")
-        m = re.search(r"\b(\d{4})[-/](\d{1,2})[-/](\d{1,2})\b", val)
-        if m:
-            return f"{m.group(1)}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
-
-    body_text = " ".join(item.get("body") or [])
-    m_cna = re.search(r"cna\.com\.tw/news/[^/]+/(\d{4})(\d{2})(\d{2})\d+\.aspx", body_text)
-    if m_cna:
-        return f"{m_cna.group(1)}-{m_cna.group(2)}-{m_cna.group(3)}"
-
-    title = str(item.get("title") or "")
-    m_prefix = re.match(r"^【(\d{2})(\d{2})", title)
-    if m_prefix:
-        year = datetime.datetime.now(TZ_TAIPEI).year
-        return f"{year}-{m_prefix.group(1)}-{m_prefix.group(2)}"
-
-    return fallback_today
-
-
-def reclassify_category(item: dict) -> str:
-    current = str(item.get("category") or "台股市場")
-    hay = f"{item.get('title', '')} {item.get('summary', '')}".lower()
-    if current == "總體經濟" and any(kw in hay for kw in TECH_KEYWORDS):
-        return "科技與產業"
-    return current
-
-
-def fetch_rss_items(today_iso: str) -> list[dict]:
-    fetched: list[dict] = []
-    for feed in RSS_FEEDS:
-        req = urllib.request.Request(
-            feed["url"],
-            headers={"User-Agent": "Mozilla/5.0 (compatible; NewsUpdater/1.0)"},
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                xml_bytes = resp.read()
-        except Exception as exc:
-            print(f"[WARN] RSS 抓取失敗 ({feed['source']}): {exc}")
-            continue
-
-        try:
-            root = ET.fromstring(xml_bytes)
-        except ET.ParseError as exc:
-            print(f"[WARN] RSS XML 解析失敗 ({feed['source']}): {exc}")
-            continue
-
-        for elem in root.findall(".//item"):
-            title = strip_html(elem.findtext("title") or "")
-            link = (elem.findtext("link") or "").strip()
-            pub_date = (elem.findtext("pubDate") or "").strip()
-            desc = strip_html(elem.findtext("description") or "") or title
-            if not title:
-                continue
-
-            item_date = parse_rss_date_to_iso(pub_date, today_iso)
-            digest = hashlib.sha1(f"{title}|{link}".encode("utf-8")).hexdigest()[:10]
-            body = [desc]
-            if link:
-                body.append(f"原文連結：{link}")
-
-            fetched.append(
-                {
-                    "id": f"rss-{digest}",
-                    "date": item_date,
-                    "category": feed["default_category"],
-                    "title": title,
-                    "time": "08:00",
-                    "source": feed["source"],
-                    "isMorningBatch": item_date == today_iso,
-                    "isNew": item_date == today_iso,
-                    "summary": desc,
-                    "body": body,
-                    "watch": "留意市場對該消息的後續解讀、成交量變化與跨市場連動。",
-                    "keywords": [feed["default_category"], feed["source"], "RSS"],
-                }
-            )
-    return fetched
-
-
-def load_existing_items(path: Path) -> list[dict]:
-    if not path.exists():
-        return []
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        if isinstance(data, list):
-            return data
-        if isinstance(data, dict) and isinstance(data.get("items"), list):
-            return data["items"]
-    except Exception as exc:
-        print(f"[WARN] 讀取既有 news.json 失敗: {exc}")
-    return []
-
-
-def merge_and_clean_news(existing_items: list[dict], incoming_items: list[dict]) -> list[dict]:
-    now_taipei = datetime.datetime.now(TZ_TAIPEI)
-    today_iso = now_taipei.strftime("%Y-%m-%d")
-    cutoff_date = (now_taipei - datetime.timedelta(days=RETENTION_DAYS)).date()
-
-    merged_by_key: dict[str, dict] = {}
-
-    for raw in incoming_items:
-        item = dict(raw)
-        item_date = extract_date_from_item(item, today_iso)
-        item["date"] = item_date
-        item["isNew"] = item_date == today_iso
-        item["isMorningBatch"] = item_date == today_iso
-        item["category"] = reclassify_category(item)
-
-        dedup_key = normalize_title(item.get("title", "")) or str(item.get("id", ""))
-        if dedup_key and dedup_key not in merged_by_key:
-            merged_by_key[dedup_key] = item
-
-    for raw in existing_items:
-        item = dict(raw)
-        item_date = extract_date_from_item(item, today_iso)
-        try:
-            parsed_date = datetime.date.fromisoformat(item_date)
-        except ValueError:
-            parsed_date = now_taipei.date()
-
-        if parsed_date < cutoff_date:
-            continue
-
-        item["date"] = item_date
-        item["isNew"] = item_date == today_iso
-        item["isMorningBatch"] = item_date == today_iso
-        item["category"] = reclassify_category(item)
-
-        dedup_key = normalize_title(item.get("title", "")) or str(item.get("id", ""))
-        if dedup_key and dedup_key not in merged_by_key:
-            merged_by_key[dedup_key] = item
-
-    result = list(merged_by_key.values())
-    result.sort(
-        key=lambda x: (x.get("date", ""), bool(x.get("isNew")), x.get("time", "")),
-        reverse=True,
-    )
-    return result
-
-
-def main() -> None:
-    now_taipei = datetime.datetime.now(TZ_TAIPEI)
-    today_iso = now_taipei.strftime("%Y-%m-%d")
-
-    existing = load_existing_items(NEWS_JSON_PATH)
-    incoming = fetch_rss_items(today_iso)
-    cleaned = merge_and_clean_news(existing, incoming)
-
-    payload = {
-        "lastUpdated": f"{now_taipei.strftime('%Y/%m/%d %H:%M')}（RSS/API 更新）",
-        "items": cleaned,
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>每日重點財經新聞 | 晨間 08:00 財經情報站</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #e2e8f0;
+      --primary: #0f4c81;
+      --primary-hover: #0a355b;
+      --primary-soft: #e6f0fa;
+      --accent: #0d9488;
+      --accent-soft: #e6f7f5;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
     }
-    NEWS_JSON_PATH.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    print(f"完成更新：共 {len(cleaned)} 則（今日 {sum(1 for x in cleaned if x.get('isNew'))} 則）")
 
+    * {
+      box-sizing: border-box;
+    }
 
-if __name__ == "__main__":
-    main()
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      font-size: 16px;
+    }
+
+    .topbar {
+      background: linear-gradient(135deg, #0b2545 0%, #0f4c81 65%, #136f63 100%);
+      color: #ffffff;
+      padding: 24px 24px 32px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .topbar-inner {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    .topbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.5rem, 3vw, 2.05rem);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 1rem;
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .schedule-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+    }
+
+    .top-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .top-link:hover {
+      background: rgba(255, 255, 255, 0.26);
+    }
+
+    .dot-live {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 8px #34d399;
+      flex-shrink: 0;
+    }
+
+    .controls-bar {
+      max-width: 860px;
+      margin: -18px auto 22px;
+      padding: 0 20px;
+    }
+
+    .controls-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .controls-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .search-box {
+      flex: 1 1 260px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: 1rem;
+      color: var(--text);
+      background: var(--surface-subtle);
+      outline: none;
+    }
+
+    .search-box input:focus {
+      border-color: var(--primary);
+      background: #ffffff;
+    }
+
+    .filter-select {
+      padding: 11px 13px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: 0.96rem;
+      background: var(--surface-subtle);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .action-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .edit-only {
+      display: none;
+    }
+
+    body.edit-mode .edit-only {
+      display: inline-flex;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 15px;
+      border-radius: var(--radius-md);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-ghost {
+      background: var(--surface-subtle);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-ghost:hover {
+      background: #eef2f6;
+    }
+
+    .categories {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .category-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill {
+      padding: 7px 15px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 0.94rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .meta-status {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    .main-grid {
+      max-width: 860px;
+      margin: 0 auto 38px;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 1fr;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .brief-box {
+      background: linear-gradient(180deg, var(--primary-soft) 0%, #ffffff 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 24px;
+    }
+
+    .brief-title {
+      margin: 0 0 10px;
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brief-list {
+      margin: 0;
+      padding-left: 20px;
+      font-size: 1.02rem;
+    }
+
+    .brief-list li {
+      margin-bottom: 6px;
+    }
+
+    .news-list {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .news-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      background: var(--surface);
+      transition: all 0.15s ease;
+    }
+
+    .news-card.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+
+    .news-card-header {
+      cursor: pointer;
+    }
+
+    .news-card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.84rem;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .tag-new {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+
+    .news-card h3 {
+      margin: 0 0 8px;
+      font-size: 1.26rem;
+      line-height: 1.45;
+    }
+
+    .news-card-preview {
+      margin: 0;
+      font-size: 1rem;
+      color: var(--text-muted);
+    }
+
+    .card-detail {
+      margin-top: 14px;
+      border-top: 1px solid rgba(15, 76, 129, 0.18);
+      background: #ffffff;
+      border-radius: var(--radius-sm);
+      padding: 16px 18px;
+    }
+
+    .summary-callout {
+      background: var(--surface-subtle);
+      border-left: 4px solid var(--accent);
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 14px;
+      font-size: 1.03rem;
+    }
+
+    .summary-callout strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .article-body p {
+      margin: 0 0 12px;
+      font-size: 1.06rem;
+    }
+
+    .article-body a:not(.source-link-btn) {
+      color: var(--primary);
+      text-decoration: underline;
+      word-break: break-word;
+    }
+
+    .source-link-row {
+      margin-top: 14px;
+      padding: 13px 16px;
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .source-link-label {
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .source-link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 0.98rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .source-link-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .watch-box {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      font-size: 1rem;
+    }
+
+    .watch-box strong {
+      color: #92400e;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .keywords {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .kw {
+      font-size: 0.88rem;
+      padding: 4px 11px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .form-card {
+      margin-bottom: 4px;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      display: none;
+    }
+
+    .form-card.open {
+      display: block;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: var(--text-muted);
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.98rem;
+      font-family: inherit;
+      background: #ffffff;
+      color: var(--text);
+    }
+
+    .field textarea {
+      min-height: 88px;
+      resize: vertical;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.95rem;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 999;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .empty-state {
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 1.02rem;
+    }
+
+    .footer {
+      max-width: 860px;
+      margin: 0 auto 42px;
+      padding: 0 20px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .footer a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-row">
+        <div class="brand">
+          <div class="brand-badge">08:00 DAILY</div>
+          <div>
+            <h1>每日重點財經新聞</h1>
+            <p>GitHub Pages 單欄情報站 · 每日 08:00（Asia/Taipei）自動彙整</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <div class="schedule-pill">
+            <span class="dot-live"></span>
+            <span id="currentDateLabel"></span>
+          </div>
+          <a class="top-link" href="./news.json" target="_blank" rel="noopener noreferrer">news.json</a>
+          <a class="top-link" href="https://github.com/Richart6/news" target="_blank" rel="noopener noreferrer">Repo ↗</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="controls-bar">
+    <div class="controls-card">
+      <div class="controls-top">
+        <div class="search-box">
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="搜尋新聞標題、重點摘要、來源或關鍵字..."
+            aria-label="搜尋財經新聞"
+          />
+        </div>
+        <select id="sourceSelect" class="filter-select" aria-label="依來源篩選">
+          <option value="全部">全部來源</option>
+        </select>
+        <div class="action-buttons">
+          <button id="syncBtn" class="btn btn-ghost" type="button">重新同步</button>
+          <button id="simulateBtn" class="btn btn-accent edit-only" type="button">模擬更新（本機）</button>
+          <button id="toggleFormBtn" class="btn btn-primary edit-only" type="button">+ 新增草稿（本機）</button>
+        </div>
+      </div>
+
+      <form id="addNewsForm" class="form-card" aria-label="新增草稿表單">
+        <div class="form-grid">
+          <div class="field">
+            <label for="newsTitle">新聞標題 *</label>
+            <input id="newsTitle" type="text" required />
+          </div>
+          <div class="field">
+            <label for="newsCategory">分類 *</label>
+            <select id="newsCategory">
+              <option value="台股市場">台股市場</option>
+              <option value="美股與全球">美股與全球</option>
+              <option value="總體經濟">總體經濟</option>
+              <option value="科技與產業">科技與產業</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="newsSource">來源</label>
+            <input id="newsSource" type="text" value="本機草稿" />
+          </div>
+        </div>
+        <div class="field" style="margin-bottom: 12px;">
+          <label for="newsSummary">重點摘要 *</label>
+          <input id="newsSummary" type="text" required />
+        </div>
+        <div class="field" style="margin-bottom: 12px;">
+          <label for="newsBody">新聞內文 *</label>
+          <textarea id="newsBody" required></textarea>
+        </div>
+        <div class="field" style="margin-bottom: 12px;">
+          <label for="newsWatch">後續觀察重點</label>
+          <input id="newsWatch" type="text" />
+        </div>
+        <div style="display: flex; gap: 10px; justify-content: flex-end;">
+          <button id="cancelFormBtn" class="btn btn-ghost" type="button">取消</button>
+          <button class="btn btn-primary" type="submit">加入本機清單</button>
+        </div>
+      </form>
+
+      <div class="categories">
+        <div id="categoryPills" class="category-pills" role="tablist" aria-label="新聞分類">
+          <button class="pill active" data-category="全部" type="button">全部</button>
+          <button class="pill" data-category="台股市場" type="button">台股市場</button>
+          <button class="pill" data-category="美股與全球" type="button">美股與全球</button>
+          <button class="pill" data-category="總體經濟" type="button">總體經濟</button>
+          <button class="pill" data-category="科技與產業" type="button">科技與產業</button>
+        </div>
+        <div class="meta-status">
+          最後更新：<strong id="lastUpdatedLabel">--</strong> · 顯示 <strong id="countLabel">0</strong> 則
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="main-grid">
+    <section class="panel" aria-label="新聞列表">
+      <div class="brief-box">
+        <h2 class="brief-title">
+          <span>今日 08:00 晨間重點摘要</span>
+          <span id="briefDateBadge" style="font-size: 0.9rem; font-weight: 600;"></span>
+        </h2>
+        <ul id="morningBriefList" class="brief-list"></ul>
+      </div>
+      <div id="newsList" class="news-list">
+        <div class="empty-state">正在載入新聞資料...</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div>預設僅展開「今日」新聞；點選任一卡片可展開或收合（測試按鈕請加 <code>?edit=1</code>）。</div>
+    <div>
+      <a href="https://sites.google.com/mail1111.com/news/" target="_blank" rel="noopener noreferrer">協作平台備援頁 ↗</a>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY = "daily_finance_news_items_v1";
+    const UPDATED_KEY = "daily_finance_news_last_updated_v1";
+    const NEWS_JSON_PATH = "./news.json";
+    const IS_EDIT_MODE = new URLSearchParams(window.location.search).get("edit") === "1";
+
+    if (IS_EDIT_MODE) {
+      document.body.classList.add("edit-mode");
+    }
+
+    const DEFAULT_NEWS = [
+      {
+        id: "tw-1",
+        date: "",
+        category: "台股市場",
+        title: "台股早盤聚焦權值股與供應鏈拉貨節奏，量能成短線關鍵",
+        time: "08:00",
+        source: "台股晨報",
+        isNew: true,
+        summary: "電子權值與伺服器供應鏈仍是市場焦點，早盤觀察外資期現貨動向與大盤量能是否溫和放大。",
+        body: ["台股進入早盤觀察時段，焦點集中在大型半導體與 AI 伺服器供應鏈。"],
+        watch: "留意開盤量能與匯率波動。",
+        keywords: ["台股", "權值股"]
+      }
+    ];
+
+    let newsItems = [];
+    let selectedCategory = "全部";
+    let selectedSource = "全部";
+    let searchQuery = "";
+    let expandedIds = new Set();
+
+    const newsListEl = document.getElementById("newsList");
+    const briefListEl = document.getElementById("morningBriefList");
+    const briefDateBadgeEl = document.getElementById("briefDateBadge");
+    const currentDateLabelEl = document.getElementById("currentDateLabel");
+    const lastUpdatedLabelEl = document.getElementById("lastUpdatedLabel");
+    const countLabelEl = document.getElementById("countLabel");
+    const searchInputEl = document.getElementById("searchInput");
+    const sourceSelectEl = document.getElementById("sourceSelect");
+    const categoryPillsEl = document.getElementById("categoryPills");
+    const syncBtnEl = document.getElementById("syncBtn");
+    const simulateBtnEl = document.getElementById("simulateBtn");
+    const toggleFormBtnEl = document.getElementById("toggleFormBtn");
+    const addNewsFormEl = document.getElementById("addNewsForm");
+    const cancelFormBtnEl = document.getElementById("cancelFormBtn");
+    const toastEl = document.getElementById("toast");
+
+    function getTodayIsoTaipei() {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Taipei",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      }).formatToParts(new Date());
+      const y = parts.find((p) => p.type === "year")?.value || "";
+      const m = parts.find((p) => p.type === "month")?.value || "";
+      const d = parts.find((p) => p.type === "day")?.value || "";
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatTodayTaipei() {
+      return new Date().toLocaleDateString("zh-TW", {
+        timeZone: "Asia/Taipei",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        weekday: "short"
+      });
+    }
+
+    function extractIsoDate(value) {
+      const match = String(value ?? "").match(/\b(\d{4})[/-](\d{1,2})[/-](\d{1,2})\b/);
+      if (!match) return "";
+      return `${match[1]}-${match[2].padStart(2, "0")}-${match[3].padStart(2, "0")}`;
+    }
+
+    function isTodayNews(item, todayIso) {
+      const explicitDate = extractIsoDate(item.date || item.publishedAt || item.time);
+      if (explicitDate) return explicitDate === todayIso;
+
+      const bodyJoined = (item.body || []).join(" ");
+      const cnaMatch = bodyJoined.match(/cna\.com\.tw\/news\/[^/]+\/(\d{4})(\d{2})(\d{2})\d+\.aspx/i);
+      if (cnaMatch) {
+        return `${cnaMatch[1]}-${cnaMatch[2]}-${cnaMatch[3]}` === todayIso;
+      }
+
+      const titlePrefix = String(item.title || "").match(/^【(\d{2})(\d{2})/);
+      if (titlePrefix) {
+        const year = todayIso.slice(0, 4);
+        return `${year}-${titlePrefix[1]}-${titlePrefix[2]}` === todayIso;
+      }
+
+      return Boolean(item.isNew);
+    }
+
+    function seedTodayExpanded(items) {
+      const todayIso = getTodayIsoTaipei();
+      const next = new Set();
+      items.forEach((item) => {
+        if (isTodayNews(item, todayIso)) next.add(item.id);
+      });
+      expandedIds = next;
+    }
+
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function isSafeHttpUrl(rawUrl) {
+      try {
+        const parsed = new URL(String(rawUrl).trim());
+        return parsed.protocol === "https:" || parsed.protocol === "http:";
+      } catch {
+        return false;
+      }
+    }
+
+    function formatShortUrlLabel(rawUrl) {
+      try {
+        const parsed = new URL(rawUrl);
+        const cleanPath = parsed.pathname.replace(/\/+$/, "");
+        const shortPath = cleanPath.length > 22 ? `${cleanPath.slice(0, 19)}...` : cleanPath;
+        return `${parsed.hostname}${shortPath}`;
+      } catch {
+        return rawUrl.length > 48 ? `${rawUrl.slice(0, 45)}...` : rawUrl;
+      }
+    }
+
+    function normalizeForCompare(text) {
+      return String(text ?? "")
+        .toLowerCase()
+        .replace(/\s*[-–—|｜]\s*[^-–—|｜]+$/, "")
+        .replace(/[^0-9a-z\u4e00-\u9fff]+/gi, "");
+    }
+
+    function isSummaryRedundant(title, summary) {
+      const normTitle = normalizeForCompare(title);
+      const normSummary = normalizeForCompare(summary);
+      if (!normSummary || normTitle === normSummary) return true;
+      const shorter = normTitle.length <= normSummary.length ? normTitle : normSummary;
+      const longer = normTitle.length > normSummary.length ? normTitle : normSummary;
+      return shorter.length >= 12 && longer.includes(shorter) && shorter.length / longer.length >= 0.78;
+    }
+
+    function renderParagraphHtml(paragraph) {
+      const text = String(paragraph ?? "");
+      const prefix = "原文連結：";
+      if (text.startsWith(prefix)) {
+        const url = text.slice(prefix.length).trim();
+        if (isSafeHttpUrl(url)) {
+          const safeHref = escapeHtml(url);
+          return `
+            <div class="source-link-row">
+              <span class="source-link-label">來源報導</span>
+              <a class="source-link-btn" href="${safeHref}" target="_blank" rel="noopener noreferrer">前往閱讀原文 ↗</a>
+            </div>
+          `;
+        }
+      }
+
+      const urlRegex = /(https?:\/\/[^\s<>"']+)/g;
+      let lastIndex = 0;
+      let htmlOut = "";
+      let match;
+      while ((match = urlRegex.exec(text)) !== null) {
+        htmlOut += escapeHtml(text.slice(lastIndex, match.index));
+        const candidateUrl = match[1];
+        if (isSafeHttpUrl(candidateUrl)) {
+          const safeHref = escapeHtml(candidateUrl);
+          htmlOut += `<a href="${safeHref}" target="_blank" rel="noopener noreferrer" title="${safeHref}">${escapeHtml(formatShortUrlLabel(candidateUrl))}</a>`;
+        } else {
+          htmlOut += escapeHtml(candidateUrl);
+        }
+        lastIndex = urlRegex.lastIndex;
+      }
+      htmlOut += escapeHtml(text.slice(lastIndex));
+      return `<p>${htmlOut}</p>`;
+    }
+
+    function normalizeNewsList(rawList) {
+      if (!Array.isArray(rawList)) return [];
+      return rawList
+        .filter((item) => item && typeof item === "object" && item.title)
+        .map((item, idx) => ({
+          id: String(item.id || `json-${idx}-${Date.now()}`),
+          date: item.date ? String(item.date) : "",
+          publishedAt: item.publishedAt ? String(item.publishedAt) : "",
+          category: item.category || "台股市場",
+          title: String(item.title),
+          time: item.time || "08:00",
+          source: item.source || "news.json",
+          isNew: Boolean(item.isNew),
+          summary: String(item.summary || ""),
+          body: Array.isArray(item.body) ? item.body.map(String) : item.body ? [String(item.body)] : [],
+          watch: item.watch ? String(item.watch) : "",
+          keywords: Array.isArray(item.keywords) ? item.keywords.map(String) : []
+        }));
+    }
+
+    function rebuildSourceOptions() {
+      const sources = Array.from(new Set(newsItems.map((n) => n.source || "news.json")));
+      const prev = selectedSource;
+      sourceSelectEl.innerHTML = `<option value="全部">全部來源</option>`;
+      sources.forEach((src) => {
+        const opt = document.createElement("option");
+        opt.value = src;
+        opt.textContent = src;
+        sourceSelectEl.appendChild(opt);
+      });
+      selectedSource = sources.includes(prev) ? prev : "全部";
+      sourceSelectEl.value = selectedSource;
+    }
+
+    function showLoadError(message) {
+      const notice = document.createElement("div");
+      notice.className = "empty-state";
+      notice.textContent = `載入線上 news.json 失敗（${message}），目前顯示預設示範資料。`;
+      newsListEl.prepend(notice);
+    }
+
+    async function loadNewsFromJson(preferLocalDraft = false) {
+      const todayStr = formatTodayTaipei();
+      currentDateLabelEl.textContent = `· ${todayStr}`;
+      briefDateBadgeEl.textContent = todayStr;
+
+      if (preferLocalDraft && IS_EDIT_MODE) {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          const savedUpdated = localStorage.getItem(UPDATED_KEY);
+          if (saved) {
+            const parsed = normalizeNewsList(JSON.parse(saved));
+            if (parsed.length > 0) {
+              newsItems = parsed;
+              lastUpdatedLabelEl.textContent = savedUpdated || `${todayStr}（本機草稿）`;
+              seedTodayExpanded(newsItems);
+              rebuildSourceOptions();
+              render();
+              return;
+            }
+          }
+        } catch (err) {
+          console.warn("讀取本機草稿失敗：", err);
+        }
+      }
+
+      try {
+        const res = await fetch(`${NEWS_JSON_PATH}?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const rawItems = Array.isArray(data) ? data : data && data.items;
+        const normalized = normalizeNewsList(rawItems);
+        if (normalized.length > 0) {
+          newsItems = normalized;
+          lastUpdatedLabelEl.textContent = (!Array.isArray(data) && data?.lastUpdated) || `${todayStr} 08:00`;
+          seedTodayExpanded(newsItems);
+          rebuildSourceOptions();
+          render();
+          return;
+        }
+        throw new Error("news.json 沒有可用項目");
+      } catch (err) {
+        console.error("載入 news.json 失敗：", err);
+        newsItems = DEFAULT_NEWS.map((item) => ({ ...item, body: [...item.body], keywords: [...item.keywords] }));
+        lastUpdatedLabelEl.textContent = `${todayStr}（預設示範）`;
+        seedTodayExpanded(newsItems);
+        rebuildSourceOptions();
+        render();
+        showLoadError(err?.message || "網路或 JSON 解析錯誤");
+      }
+    }
+
+    function getFilteredNews() {
+      const q = searchQuery.trim().toLowerCase();
+      return newsItems.filter((item) => {
+        if (selectedCategory !== "全部" && item.category !== selectedCategory) return false;
+        if (selectedSource !== "全部" && (item.source || "news.json") !== selectedSource) return false;
+        if (!q) return true;
+        const hay = [
+          item.title,
+          item.summary,
+          item.category,
+          item.source || "",
+          item.watch || "",
+          ...(item.body || []),
+          ...(item.keywords || [])
+        ].join(" ").toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function renderMorningBrief() {
+      briefListEl.innerHTML = newsItems
+        .slice(0, 3)
+        .map((item) => `<li><strong>[${escapeHtml(item.category)}]</strong> ${escapeHtml(item.title)}</li>`)
+        .join("");
+    }
+
+    function renderCardDetail(item) {
+      const filteredBody = (item.body || []).filter((p, idx) => {
+        const trimmed = String(p ?? "").trim();
+        if (!trimmed) return false;
+        if (trimmed.startsWith("原文連結：")) return true;
+        return !(idx === 0 && isSummaryRedundant(item.title, trimmed));
+      });
+      const paragraphsHtml = filteredBody.map((p) => renderParagraphHtml(p)).join("");
+      const keywordsHtml = (item.keywords || []).map((kw) => `<span class="kw">#${escapeHtml(kw)}</span>`).join("");
+      const summaryHtml = !isSummaryRedundant(item.title, item.summary)
+        ? `<div class="summary-callout"><strong>重點摘要</strong><span>${escapeHtml(item.summary)}</span></div>`
+        : "";
+
+      return `
+        <div class="card-detail">
+          ${summaryHtml}
+          <div class="article-body">${paragraphsHtml}</div>
+          ${item.watch ? `<div class="watch-box"><strong>後續觀察重點</strong><span>${escapeHtml(item.watch)}</span></div>` : ""}
+          ${keywordsHtml ? `<div class="keywords">${keywordsHtml}</div>` : ""}
+        </div>
+      `;
+    }
+
+    function render() {
+      renderMorningBrief();
+      const todayIso = getTodayIsoTaipei();
+      const filtered = getFilteredNews();
+      countLabelEl.textContent = String(filtered.length);
+
+      if (filtered.length === 0) {
+        newsListEl.innerHTML = `<div class="empty-state">找不到符合條件的新聞。</div>`;
+        return;
+      }
+
+      newsListEl.innerHTML = filtered
+        .map((item) => {
+          const isToday = isTodayNews(item, todayIso);
+          const isOpen = expandedIds.has(item.id);
+          const badgeHtml = isToday
+            ? `<span class="tag tag-new">今日新增</span>`
+            : `<span class="tag">${escapeHtml(item.category)}</span>`;
+          const previewHtml = !isSummaryRedundant(item.title, item.summary)
+            ? `<p class="news-card-preview">${escapeHtml(item.summary)}</p>`
+            : "";
+          return `
+            <div class="news-card ${isOpen ? "active" : ""}" data-id="${escapeHtml(item.id)}">
+              <div class="news-card-header" role="button" tabindex="0" aria-expanded="${isOpen}">
+                <div class="news-card-meta">
+                  ${badgeHtml}
+                  <span>${escapeHtml(item.source || "財經快訊")}</span>
+                  <span>· ${escapeHtml(item.date ? `${item.date} ` : "")}${escapeHtml(item.time || "08:00")}</span>
+                </div>
+                <h3>${escapeHtml(item.title)}</h3>
+                ${!isOpen ? previewHtml : ""}
+              </div>
+              ${isOpen ? renderCardDetail(item) : ""}
+            </div>
+          `;
+        })
+        .join("");
+
+      newsListEl.querySelectorAll(".news-card-header").forEach((header) => {
+        const toggle = () => {
+          const card = header.closest(".news-card");
+          const id = card.getAttribute("data-id");
+          if (expandedIds.has(id)) {
+            expandedIds.delete(id);
+          } else {
+            expandedIds.add(id);
+          }
+          render();
+        };
+        header.addEventListener("click", toggle);
+        header.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            toggle();
+          }
+        });
+      });
+    }
+
+    searchInputEl.addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      render();
+    });
+
+    sourceSelectEl.addEventListener("change", (e) => {
+      selectedSource = e.target.value;
+      render();
+    });
+
+    categoryPillsEl.addEventListener("click", (e) => {
+      const btn = e.target.closest(".pill");
+      if (!btn) return;
+      selectedCategory = btn.getAttribute("data-category");
+      categoryPillsEl.querySelectorAll(".pill").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      render();
+    });
+
+    syncBtnEl.addEventListener("click", async () => {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(UPDATED_KEY);
+      } catch {}
+      await loadNewsFromJson(false);
+      showToast("已重新同步線上 news.json");
+    });
+
+    simulateBtnEl.addEventListener("click", () => {
+      const todayIso = getTodayIsoTaipei();
+      const item = {
+        id: `sim-${Date.now()}`,
+        date: todayIso,
+        category: "台股市場",
+        title: "【本機模擬】08:00 晨間快報測試項目",
+        time: "08:00",
+        source: "本機模擬",
+        isNew: true,
+        summary: "僅存在目前瀏覽器的模擬快報。",
+        body: ["此項目不會寫入 GitHub。"],
+        watch: "確認今日新聞自動展開。",
+        keywords: ["本機模擬"]
+      };
+      newsItems.unshift(item);
+      expandedIds.add(item.id);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(newsItems));
+      rebuildSourceOptions();
+      render();
+      showToast("已新增本機模擬項目");
+    });
+
+    toggleFormBtnEl.addEventListener("click", () => {
+      addNewsFormEl.classList.toggle("open");
+    });
+
+    cancelFormBtnEl.addEventListener("click", () => {
+      addNewsFormEl.classList.remove("open");
+      addNewsFormEl.reset();
+    });
+
+    addNewsFormEl.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = document.getElementById("newsTitle").value.trim();
+      const summary = document.getElementById("newsSummary").value.trim();
+      const bodyRaw = document.getElementById("newsBody").value.trim();
+      if (!title || !summary || !bodyRaw) return;
+      const item = {
+        id: `draft-${Date.now()}`,
+        date: getTodayIsoTaipei(),
+        category: document.getElementById("newsCategory").value,
+        title,
+        time: "08:00",
+        source: document.getElementById("newsSource").value.trim() || "本機草稿",
+        isNew: true,
+        summary,
+        body: bodyRaw.split(/\n+/).map((s) => s.trim()).filter(Boolean),
+        watch: document.getElementById("newsWatch").value.trim(),
+        keywords: ["本機草稿"]
+      };
+      newsItems.unshift(item);
+      expandedIds.add(item.id);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(newsItems));
+      addNewsFormEl.reset();
+      addNewsFormEl.classList.remove("open");
+      rebuildSourceOptions();
+      render();
+      showToast("已加入本機草稿");
+    });
+
+    loadNewsFromJson(true);
+  </script>
+</body>
+</html>
