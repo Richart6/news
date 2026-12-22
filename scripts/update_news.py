@@ -7,6 +7,7 @@ import json
 import re
 import urllib.request
 import xml.etree.ElementTree as ET
+from collections import Counter
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -34,9 +35,37 @@ RSS_FEEDS = [
 ]
 
 TECH_KEYWORDS = (
-    "輝達", "nvidia", "台積電", "環球晶", "晶圓", "ai", "晶片", "半導體",
-    "雲端", "neocloud", "csp", "算力", "伺服器", "網通", "資安", "封裝", "asic",
+    "輝達",
+    "nvidia",
+    "台積電",
+    "tsmc",
+    "環球晶",
+    "晶圓",
+    "ai",
+    "晶片",
+    "半導體",
+    "雲端",
+    "neocloud",
+    "csp",
+    "算力",
+    "伺服器",
+    "網通",
+    "資安",
+    "封裝",
+    "asic",
+    "蘋果",
+    "apple",
+    "微軟",
+    "microsoft",
+    "記憶體",
+    "hbm",
+    "矽光子",
+    "cpo",
+    "機器人",
+    "自駕",
 )
+
+CATEGORY_LABELS = {"台股市場", "美股與全球", "總體經濟", "科技與產業"}
 
 
 def strip_html(raw: str) -> str:
@@ -89,9 +118,22 @@ def extract_date_from_item(item: dict, fallback_today: str) -> str:
 def reclassify_category(item: dict) -> str:
     current = str(item.get("category") or "台股市場")
     hay = f"{item.get('title', '')} {item.get('summary', '')}".lower()
-    if current == "總體經濟" and any(kw in hay for kw in TECH_KEYWORDS):
+    if any(kw in hay for kw in TECH_KEYWORDS):
         return "科技與產業"
     return current
+
+
+def sync_keywords_with_category(item: dict) -> list[str]:
+    category = str(item.get("category") or "台股市場")
+    source = str(item.get("source") or "RSS")
+    existing = [str(k) for k in (item.get("keywords") or []) if k]
+    filtered = [k for k in existing if k not in CATEGORY_LABELS]
+    merged = [category, source, *filtered]
+    seen: list[str] = []
+    for k in merged:
+        if k not in seen:
+            seen.append(k)
+    return seen
 
 
 def fetch_rss_items(today_iso: str) -> list[dict]:
@@ -138,94 +180,3 @@ def fetch_rss_items(today_iso: str) -> list[dict]:
                     "source": feed["source"],
                     "isMorningBatch": item_date == today_iso,
                     "isNew": item_date == today_iso,
-                    "summary": desc,
-                    "body": body,
-                    "watch": "留意市場對該消息的後續解讀、成交量變化與跨市場連動。",
-                    "keywords": [feed["default_category"], feed["source"], "RSS"],
-                }
-            )
-    return fetched
-
-
-def load_existing_items(path: Path) -> list[dict]:
-    if not path.exists():
-        return []
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        if isinstance(data, list):
-            return data
-        if isinstance(data, dict) and isinstance(data.get("items"), list):
-            return data["items"]
-    except Exception as exc:
-        print(f"[WARN] 讀取既有 news.json 失敗: {exc}")
-    return []
-
-
-def merge_and_clean_news(existing_items: list[dict], incoming_items: list[dict]) -> list[dict]:
-    now_taipei = datetime.datetime.now(TZ_TAIPEI)
-    today_iso = now_taipei.strftime("%Y-%m-%d")
-    cutoff_date = (now_taipei - datetime.timedelta(days=RETENTION_DAYS)).date()
-
-    merged_by_key: dict[str, dict] = {}
-
-    for raw in incoming_items:
-        item = dict(raw)
-        item_date = extract_date_from_item(item, today_iso)
-        item["date"] = item_date
-        item["isNew"] = item_date == today_iso
-        item["isMorningBatch"] = item_date == today_iso
-        item["category"] = reclassify_category(item)
-
-        dedup_key = normalize_title(item.get("title", "")) or str(item.get("id", ""))
-        if dedup_key and dedup_key not in merged_by_key:
-            merged_by_key[dedup_key] = item
-
-    for raw in existing_items:
-        item = dict(raw)
-        item_date = extract_date_from_item(item, today_iso)
-        try:
-            parsed_date = datetime.date.fromisoformat(item_date)
-        except ValueError:
-            parsed_date = now_taipei.date()
-
-        if parsed_date < cutoff_date:
-            continue
-
-        item["date"] = item_date
-        item["isNew"] = item_date == today_iso
-        item["isMorningBatch"] = item_date == today_iso
-        item["category"] = reclassify_category(item)
-
-        dedup_key = normalize_title(item.get("title", "")) or str(item.get("id", ""))
-        if dedup_key and dedup_key not in merged_by_key:
-            merged_by_key[dedup_key] = item
-
-    result = list(merged_by_key.values())
-    result.sort(
-        key=lambda x: (x.get("date", ""), bool(x.get("isNew")), x.get("time", "")),
-        reverse=True,
-    )
-    return result
-
-
-def main() -> None:
-    now_taipei = datetime.datetime.now(TZ_TAIPEI)
-    today_iso = now_taipei.strftime("%Y-%m-%d")
-
-    existing = load_existing_items(NEWS_JSON_PATH)
-    incoming = fetch_rss_items(today_iso)
-    cleaned = merge_and_clean_news(existing, incoming)
-
-    payload = {
-        "lastUpdated": f"{now_taipei.strftime('%Y/%m/%d %H:%M')}（RSS/API 更新）",
-        "items": cleaned,
-    }
-    NEWS_JSON_PATH.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    print(f"完成更新：共 {len(cleaned)} 則（今日 {sum(1 for x in cleaned if x.get('isNew'))} 則）")
-
-
-if __name__ == "__main__":
-    main()
