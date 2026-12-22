@@ -35,18 +35,19 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", Roboto, sans-serif;
       background-color: var(--bg);
       color: var(--text);
-      line-height: 1.65;
+      line-height: 1.7;
+      font-size: 16px;
     }
 
     .topbar {
       background: linear-gradient(135deg, #0b2545 0%, #0f4c81 65%, #136f63 100%);
       color: #ffffff;
-      padding: 22px 24px 30px;
+      padding: 24px 24px 32px;
       box-shadow: var(--shadow-md);
     }
 
     .topbar-inner {
-      max-width: 1240px;
+      max-width: 860px;
       margin: 0 auto;
     }
 
@@ -70,21 +71,21 @@
       border-radius: var(--radius-md);
       padding: 8px 12px;
       font-weight: 700;
-      font-size: 13px;
+      font-size: 14px;
       letter-spacing: 0.04em;
     }
 
     .brand h1 {
       margin: 0;
-      font-size: clamp(1.35rem, 2.5vw, 1.9rem);
+      font-size: clamp(1.5rem, 3vw, 2.05rem);
       font-weight: 700;
       letter-spacing: 0.02em;
     }
 
     .brand p {
-      margin: 2px 0 0;
-      font-size: 0.92rem;
-      color: rgba(255, 255, 255, 0.88);
+      margin: 4px 0 0;
+      font-size: 1rem;
+      color: rgba(255, 255, 255, 0.9);
     }
 
     .topbar-actions {
@@ -102,21 +103,20 @@
       border: 1px solid rgba(255, 255, 255, 0.25);
       padding: 8px 14px;
       border-radius: 999px;
-      font-size: 0.86rem;
-      backdrop-filter: blur(6px);
+      font-size: 0.92rem;
     }
 
     .top-link {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 8px 13px;
+      padding: 8px 14px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.16);
       border: 1px solid rgba(255, 255, 255, 0.3);
       color: #ffffff;
       text-decoration: none;
-      font-size: 0.85rem;
+      font-size: 0.92rem;
       font-weight: 600;
     }
 
@@ -125,8 +125,8 @@
     }
 
     .dot-live {
-      width: 8px;
-      height: 8px;
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
       background: #34d399;
       box-shadow: 0 0 8px #34d399;
@@ -134,16 +134,16 @@
     }
 
     .controls-bar {
-      max-width: 1240px;
-      margin: -18px auto 20px;
-      padding: 0 24px;
+      max-width: 860px;
+      margin: -18px auto 22px;
+      padding: 0 20px;
     }
 
     .controls-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      padding: 16px;
+      padding: 18px;
       box-shadow: var(--shadow-md);
       display: flex;
       flex-direction: column;
@@ -159,15 +159,15 @@
     }
 
     .search-box {
-      flex: 1 1 280px;
+      flex: 1 1 260px;
     }
 
     .search-box input {
       width: 100%;
-      padding: 10px 14px;
+      padding: 11px 14px;
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      font-size: 0.95rem;
+      font-size: 1rem;
       color: var(--text);
       background: var(--surface-subtle);
       outline: none;
@@ -179,10 +179,10 @@
     }
 
     .filter-select {
-      padding: 10px 12px;
+      padding: 11px 13px;
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      font-size: 0.9rem;
+      font-size: 0.96rem;
       background: var(--surface-subtle);
       color: var(--text);
       cursor: pointer;
@@ -207,22 +207,17 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 10px 14px;
+      padding: 10px 15px;
       border-radius: var(--radius-md);
-      font-size: 0.88rem;
+      font-size: 0.95rem;
       font-weight: 600;
       cursor: pointer;
       border: 1px solid transparent;
-      transition: all 0.15s ease;
     }
 
     .btn-primary {
       background: var(--primary);
       color: #ffffff;
-    }
-
-    .btn-primary:hover {
-      background: var(--primary-hover);
     }
 
     .btn-accent {
@@ -255,12 +250,12 @@
     }
 
     .pill {
-      padding: 6px 14px;
+      padding: 7px 15px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text-muted);
-      font-size: 0.86rem;
+      font-size: 0.94rem;
       font-weight: 600;
       cursor: pointer;
     }
@@ -272,24 +267,16 @@
     }
 
     .meta-status {
-      font-size: 0.84rem;
+      font-size: 0.92rem;
       color: var(--text-muted);
     }
 
     .main-grid {
-      max-width: 1240px;
-      margin: 0 auto 36px;
-      padding: 0 24px;
+      max-width: 860px;
+      margin: 0 auto 38px;
+      padding: 0 20px;
       display: grid;
-      grid-template-columns: minmax(320px, 1.15fr) minmax(360px, 1.35fr);
-      gap: 20px;
-      align-items: start;
-    }
-
-    @media (max-width: 900px) {
-      .main-grid {
-        grid-template-columns: 1fr;
-      }
+      grid-template-columns: 1fr;
     }
 
     .panel {
@@ -303,48 +290,43 @@
     .brief-box {
       background: linear-gradient(180deg, var(--primary-soft) 0%, #ffffff 100%);
       border-bottom: 1px solid var(--border);
-      padding: 16px 20px;
+      padding: 20px 24px;
     }
 
     .brief-title {
-      margin: 0 0 8px;
-      font-size: 0.95rem;
+      margin: 0 0 10px;
+      font-size: 1.12rem;
       font-weight: 700;
       color: var(--primary);
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
     }
 
     .brief-list {
       margin: 0;
-      padding-left: 18px;
-      font-size: 0.9rem;
+      padding-left: 20px;
+      font-size: 1.02rem;
     }
 
     .brief-list li {
-      margin-bottom: 4px;
+      margin-bottom: 6px;
     }
 
     .news-list {
-      padding: 12px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 14px;
     }
 
     .news-card {
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 14px 16px;
+      padding: 18px 20px;
       background: var(--surface);
-      cursor: pointer;
       transition: all 0.15s ease;
-    }
-
-    .news-card:hover {
-      border-color: #94a3b8;
-      background: var(--surface-subtle);
     }
 
     .news-card.active {
@@ -353,22 +335,26 @@
       box-shadow: 0 0 0 1px var(--primary);
     }
 
+    .news-card-header {
+      cursor: pointer;
+    }
+
     .news-card-meta {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
-      font-size: 0.78rem;
+      font-size: 0.9rem;
       color: var(--text-muted);
-      margin-bottom: 6px;
+      margin-bottom: 8px;
     }
 
     .tag {
       display: inline-block;
-      padding: 2px 9px;
+      padding: 3px 10px;
       border-radius: 999px;
       font-weight: 600;
-      font-size: 0.76rem;
+      font-size: 0.84rem;
       background: var(--accent-soft);
       color: var(--accent);
     }
@@ -379,47 +365,24 @@
     }
 
     .news-card h3 {
-      margin: 0 0 6px;
-      font-size: 1.02rem;
+      margin: 0 0 8px;
+      font-size: 1.26rem;
       line-height: 1.45;
     }
 
-    .news-card p {
+    .news-card-preview {
       margin: 0;
-      font-size: 0.88rem;
+      font-size: 1rem;
       color: var(--text-muted);
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
     }
 
-    .reader-panel {
-      padding: 24px;
-      position: sticky;
-      top: 18px;
-    }
-
-    @media (max-width: 900px) {
-      .reader-panel {
-        position: static;
-      }
-    }
-
-    .reader-meta {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.84rem;
-      color: var(--text-muted);
-      margin-bottom: 10px;
-    }
-
-    .reader-title {
-      margin: 0 0 14px;
-      font-size: 1.4rem;
-      line-height: 1.4;
+    .card-detail {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(15, 76, 129, 0.18);
+      background: #ffffff;
+      border-radius: var(--radius-sm);
+      padding: 16px 18px;
     }
 
     .summary-callout {
@@ -427,8 +390,8 @@
       border-left: 4px solid var(--accent);
       padding: 12px 16px;
       border-radius: var(--radius-sm);
-      margin-bottom: 18px;
-      font-size: 0.93rem;
+      margin-bottom: 14px;
+      font-size: 1.03rem;
     }
 
     .summary-callout strong {
@@ -438,7 +401,7 @@
 
     .article-body p {
       margin: 0 0 12px;
-      font-size: 0.98rem;
+      font-size: 1.06rem;
     }
 
     .article-body a:not(.source-link-btn) {
@@ -448,8 +411,8 @@
     }
 
     .source-link-row {
-      margin-top: 16px;
-      padding: 12px 14px;
+      margin-top: 14px;
+      padding: 13px 16px;
       border-radius: var(--radius-md);
       background: var(--surface-subtle);
       border: 1px solid var(--border);
@@ -457,11 +420,11 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
     }
 
     .source-link-label {
-      font-size: 0.86rem;
+      font-size: 0.96rem;
       font-weight: 600;
       color: var(--text-muted);
     }
@@ -469,12 +432,12 @@
     .source-link-btn {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 7px 14px;
+      gap: 6px;
+      padding: 9px 16px;
       border-radius: var(--radius-sm);
       background: var(--primary);
       color: #ffffff;
-      font-size: 0.86rem;
+      font-size: 0.98rem;
       font-weight: 600;
       text-decoration: none;
     }
@@ -484,12 +447,12 @@
     }
 
     .watch-box {
-      margin-top: 18px;
+      margin-top: 16px;
       padding: 14px 16px;
       border-radius: var(--radius-md);
       background: #fffbeb;
       border: 1px solid #fde68a;
-      font-size: 0.9rem;
+      font-size: 1rem;
     }
 
     .watch-box strong {
@@ -499,15 +462,15 @@
     }
 
     .keywords {
-      margin-top: 18px;
+      margin-top: 14px;
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
     }
 
     .kw {
-      font-size: 0.8rem;
-      padding: 4px 10px;
+      font-size: 0.88rem;
+      padding: 4px 11px;
       border-radius: var(--radius-sm);
       background: var(--surface-subtle);
       border: 1px solid var(--border);
@@ -536,7 +499,7 @@
 
     .field label {
       display: block;
-      font-size: 0.82rem;
+      font-size: 0.9rem;
       font-weight: 600;
       margin-bottom: 4px;
       color: var(--text-muted);
@@ -546,17 +509,17 @@
     .field select,
     .field textarea {
       width: 100%;
-      padding: 8px 10px;
+      padding: 9px 11px;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      font-size: 0.9rem;
+      font-size: 0.98rem;
       font-family: inherit;
       background: #ffffff;
       color: var(--text);
     }
 
     .field textarea {
-      min-height: 84px;
+      min-height: 88px;
       resize: vertical;
     }
 
@@ -568,7 +531,7 @@
       color: #ffffff;
       padding: 12px 16px;
       border-radius: var(--radius-md);
-      font-size: 0.88rem;
+      font-size: 0.95rem;
       box-shadow: var(--shadow-md);
       opacity: 0;
       transform: translateY(8px);
@@ -586,13 +549,14 @@
       padding: 36px 20px;
       text-align: center;
       color: var(--text-muted);
+      font-size: 1.02rem;
     }
 
     .footer {
-      max-width: 1240px;
-      margin: 0 auto 40px;
-      padding: 0 24px;
-      font-size: 0.82rem;
+      max-width: 860px;
+      margin: 0 auto 42px;
+      padding: 0 20px;
+      font-size: 0.9rem;
       color: var(--text-muted);
       display: flex;
       flex-wrap: wrap;
@@ -604,10 +568,6 @@
       color: var(--primary);
       text-decoration: none;
     }
-
-    .footer a:hover {
-      text-decoration: underline;
-    }
   </style>
 </head>
 <body>
@@ -618,7 +578,7 @@
           <div class="brand-badge">08:00 DAILY</div>
           <div>
             <h1>每日重點財經新聞</h1>
-            <p>GitHub Pages 主站 · 每日 08:00（Asia/Taipei）自動彙整台股、美股、總經與 RSS 快訊</p>
+            <p>GitHub Pages 單欄情報站 · 每日 08:00（Asia/Taipei）自動彙整</p>
           </div>
         </div>
         <div class="topbar-actions">
@@ -712,20 +672,18 @@
       <div class="brief-box">
         <h2 class="brief-title">
           <span>今日 08:00 晨間重點摘要</span>
-          <span id="briefDateBadge" style="font-size: 0.78rem; font-weight: 600;"></span>
+          <span id="briefDateBadge" style="font-size: 0.9rem; font-weight: 600;"></span>
         </h2>
         <ul id="morningBriefList" class="brief-list"></ul>
       </div>
-      <div id="newsList" class="news-list"></div>
+      <div id="newsList" class="news-list">
+        <div class="empty-state">正在載入新聞資料...</div>
+      </div>
     </section>
-
-    <article id="readerPanel" class="panel reader-panel" aria-label="新聞全文閱讀區">
-      <div class="empty-state">正在載入新聞資料...</div>
-    </article>
   </main>
 
   <footer class="footer">
-    <div>資料來源：GitHub Actions 自動更新之 <code>news.json</code>（需要本機測試按鈕請在網址加上 <code>?edit=1</code>）。</div>
+    <div>點選任一則新聞卡片即可展開／收合來源報導、觀察重點與關鍵字（測試按鈕請加 <code>?edit=1</code>）。</div>
     <div>
       <a href="https://sites.google.com/mail1111.com/news/" target="_blank" rel="noopener noreferrer">協作平台備援頁 ↗</a>
     </div>
@@ -762,10 +720,9 @@
     let selectedCategory = "全部";
     let selectedSource = "全部";
     let searchQuery = "";
-    let selectedNewsId = null;
+    let expandedNewsId = null;
 
     const newsListEl = document.getElementById("newsList");
-    const readerPanelEl = document.getElementById("readerPanel");
     const briefListEl = document.getElementById("morningBriefList");
     const briefDateBadgeEl = document.getElementById("briefDateBadge");
     const currentDateLabelEl = document.getElementById("currentDateLabel");
@@ -924,7 +881,7 @@
             if (parsed.length > 0) {
               newsItems = parsed;
               lastUpdatedLabelEl.textContent = savedUpdated || `${todayStr}（本機草稿）`;
-              selectedNewsId = newsItems[0].id;
+              expandedNewsId = newsItems[0].id;
               rebuildSourceOptions();
               render();
               return;
@@ -942,7 +899,7 @@
         if (normalized.length > 0) {
           newsItems = normalized;
           lastUpdatedLabelEl.textContent = (!Array.isArray(data) && data?.lastUpdated) || `${todayStr} 08:00`;
-          selectedNewsId = newsItems[0].id;
+          expandedNewsId = newsItems[0].id;
           rebuildSourceOptions();
           render();
           return;
@@ -951,7 +908,7 @@
 
       newsItems = structuredClone(DEFAULT_NEWS);
       lastUpdatedLabelEl.textContent = `${todayStr}（預設示範）`;
-      selectedNewsId = newsItems[0].id;
+      expandedNewsId = newsItems[0].id;
       rebuildSourceOptions();
       render();
     }
@@ -982,7 +939,7 @@
         .join("");
     }
 
-    function renderReader(item) {
+    function renderCardDetail(item) {
       const filteredBody = (item.body || []).filter((p, idx) => {
         const trimmed = String(p ?? "").trim();
         if (!trimmed) return false;
@@ -995,18 +952,13 @@
         ? `<div class="summary-callout"><strong>重點摘要</strong><span>${escapeHtml(item.summary)}</span></div>`
         : "";
 
-      readerPanelEl.innerHTML = `
-        <div class="reader-meta">
-          <span class="tag">${escapeHtml(item.category)}</span>
-          ${item.isNew ? `<span class="tag tag-new">今日新增</span>` : ""}
-          <span>${escapeHtml(item.source || "財經快訊")}</span>
-          <span>· ${escapeHtml(item.time || "08:00")}</span>
+      return `
+        <div class="card-detail">
+          ${summaryHtml}
+          <div class="article-body">${paragraphsHtml}</div>
+          ${item.watch ? `<div class="watch-box"><strong>後續觀察重點</strong><span>${escapeHtml(item.watch)}</span></div>` : ""}
+          ${keywordsHtml ? `<div class="keywords">${keywordsHtml}</div>` : ""}
         </div>
-        <h2 class="reader-title">${escapeHtml(item.title)}</h2>
-        ${summaryHtml}
-        <div class="article-body">${paragraphsHtml}</div>
-        ${item.watch ? `<div class="watch-box"><strong>後續觀察重點</strong><span>${escapeHtml(item.watch)}</span></div>` : ""}
-        ${keywordsHtml ? `<div class="keywords">${keywordsHtml}</div>` : ""}
       `;
     }
 
@@ -1017,50 +969,50 @@
 
       if (filtered.length === 0) {
         newsListEl.innerHTML = `<div class="empty-state">找不到符合條件的新聞。</div>`;
-        readerPanelEl.innerHTML = `<div class="empty-state">目前沒有可顯示的新聞內容。</div>`;
         return;
-      }
-
-      if (!filtered.some((n) => n.id === selectedNewsId)) {
-        selectedNewsId = filtered[0].id;
       }
 
       newsListEl.innerHTML = filtered
         .map((item) => {
-          const activeClass = item.id === selectedNewsId ? "active" : "";
+          const isOpen = item.id === expandedNewsId;
           const badgeHtml = item.isNew
             ? `<span class="tag tag-new">今日新增</span>`
             : `<span class="tag">${escapeHtml(item.category)}</span>`;
+          const previewHtml = !isSummaryRedundant(item.title, item.summary)
+            ? `<p class="news-card-preview">${escapeHtml(item.summary)}</p>`
+            : "";
           return `
-            <div class="news-card ${activeClass}" data-id="${escapeHtml(item.id)}" role="button" tabindex="0">
-              <div class="news-card-meta">
-                ${badgeHtml}
-                <span>${escapeHtml(item.source || "財經快訊")}</span>
-                <span>· ${escapeHtml(item.time || "08:00")}</span>
+            <div class="news-card ${isOpen ? "active" : ""}" data-id="${escapeHtml(item.id)}">
+              <div class="news-card-header" role="button" tabindex="0" aria-expanded="${isOpen}">
+                <div class="news-card-meta">
+                  ${badgeHtml}
+                  <span>${escapeHtml(item.source || "財經快訊")}</span>
+                  <span>· ${escapeHtml(item.time || "08:00")}</span>
+                </div>
+                <h3>${escapeHtml(item.title)}</h3>
+                ${!isOpen ? previewHtml : ""}
               </div>
-              <h3>${escapeHtml(item.title)}</h3>
-              <p>${escapeHtml(item.summary)}</p>
+              ${isOpen ? renderCardDetail(item) : ""}
             </div>
           `;
         })
         .join("");
 
-      newsListEl.querySelectorAll(".news-card").forEach((card) => {
-        const pick = () => {
-          selectedNewsId = card.getAttribute("data-id");
+      newsListEl.querySelectorAll(".news-card-header").forEach((header) => {
+        const toggle = () => {
+          const card = header.closest(".news-card");
+          const id = card.getAttribute("data-id");
+          expandedNewsId = expandedNewsId === id ? null : id;
           render();
         };
-        card.addEventListener("click", pick);
-        card.addEventListener("keydown", (e) => {
+        header.addEventListener("click", toggle);
+        header.addEventListener("keydown", (e) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
-            pick();
+            toggle();
           }
         });
       });
-
-      const current = filtered.find((n) => n.id === selectedNewsId) || filtered[0];
-      renderReader(current);
     }
 
     searchInputEl.addEventListener("input", (e) => {
@@ -1074,82 +1026,4 @@
     });
 
     categoryPillsEl.addEventListener("click", (e) => {
-      const btn = e.target.closest(".pill");
-      if (!btn) return;
-      selectedCategory = btn.getAttribute("data-category");
-      categoryPillsEl.querySelectorAll(".pill").forEach((p) => p.classList.remove("active"));
-      btn.classList.add("active");
-      render();
-    });
-
-    syncBtnEl.addEventListener("click", async () => {
-      try {
-        localStorage.removeItem(STORAGE_KEY);
-        localStorage.removeItem(UPDATED_KEY);
-      } catch {}
-      await loadNewsFromJson(false);
-      showToast("已重新同步線上 news.json");
-    });
-
-    simulateBtnEl.addEventListener("click", () => {
-      const item = {
-        id: `sim-${Date.now()}`,
-        category: "台股市場",
-        title: "【本機模擬】08:00 晨間快報測試項目",
-        time: "08:00",
-        source: "本機模擬",
-        isNew: true,
-        summary: "僅存在目前瀏覽器的模擬快報。",
-        body: ["此項目不會寫入 GitHub。"],
-        watch: "確認版面與閱讀區互動。",
-        keywords: ["本機模擬"]
-      };
-      newsItems.unshift(item);
-      selectedNewsId = item.id;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(newsItems));
-      rebuildSourceOptions();
-      render();
-      showToast("已新增本機模擬項目");
-    });
-
-    toggleFormBtnEl.addEventListener("click", () => {
-      addNewsFormEl.classList.toggle("open");
-    });
-
-    cancelFormBtnEl.addEventListener("click", () => {
-      addNewsFormEl.classList.remove("open");
-      addNewsFormEl.reset();
-    });
-
-    addNewsFormEl.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const title = document.getElementById("newsTitle").value.trim();
-      const summary = document.getElementById("newsSummary").value.trim();
-      const bodyRaw = document.getElementById("newsBody").value.trim();
-      if (!title || !summary || !bodyRaw) return;
-      const item = {
-        id: `draft-${Date.now()}`,
-        category: document.getElementById("newsCategory").value,
-        title,
-        time: "08:00",
-        source: document.getElementById("newsSource").value.trim() || "本機草稿",
-        isNew: true,
-        summary,
-        body: bodyRaw.split(/\n+/).map((s) => s.trim()).filter(Boolean),
-        watch: document.getElementById("newsWatch").value.trim(),
-        keywords: ["本機草稿"]
-      };
-      newsItems.unshift(item);
-      selectedNewsId = item.id;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(newsItems));
-      addNewsFormEl.reset();
-      addNewsFormEl.classList.remove("open");
-      rebuildSourceOptions();
-      render();
-      showToast("已加入本機草稿");
-    });
-
-    loadNewsFromJson(true);
-  </script>
-</body>
-</html>
+      const
