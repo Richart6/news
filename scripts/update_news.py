@@ -170,13 +170,92 @@ def fetch_rss_items(today_iso: str) -> list[dict]:
             if link:
                 body.append(f"原文連結：{link}")
 
-            fetched.append(
-                {
-                    "id": f"rss-{digest}",
-                    "date": item_date,
-                    "category": feed["default_category"],
-                    "title": title,
-                    "time": "08:00",
-                    "source": feed["source"],
-                    "isMorningBatch": item_date == today_iso,
-                    "isNew": item_date == today_iso,
+            entry = {
+                "id": f"rss-{digest}",
+                "date": item_date,
+                "category": feed["default_category"],
+                "title": title,
+                "time": "08:00",
+                "source": feed["source"],
+                "isMorningBatch": item_date == today_iso,
+                "isNew": item_date == today_iso,
+                "summary": desc,
+                "body": body,
+                "watch": "留意市場對該消息的後續解讀、成交量變化與跨市場連動。",
+                "keywords": [],
+            }
+            entry["category"] = reclassify_category(entry)
+            entry["keywords"] = sync_keywords_with_category(entry)
+            fetched.append(entry)
+
+    return fetched
+
+
+def load_existing_items() -> list[dict]:
+    if not NEWS_JSON_PATH.exists():
+        return []
+    try:
+        data = json.loads(NEWS_JSON_PATH.read_text(encoding="utf-8"))
+    except Exception as exc:
+        print(f"[WARN] 讀取既有 news.json 失敗: {exc}")
+        return []
+    if isinstance(data, list):
+        return [x for x in data if isinstance(x, dict)]
+    if isinstance(data, dict) and isinstance(data.get("items"), list):
+        return [x for x in data["items"] if isinstance(x, dict)]
+    return []
+
+
+def main() -> None:
+    now_taipei = datetime.datetime.now(TZ_TAIPEI)
+    today_iso = now_taipei.strftime("%Y-%m-%d")
+    cutoff_date = (now_taipei - datetime.timedelta(days=RETENTION_DAYS)).date()
+
+    fresh_items = fetch_rss_items(today_iso)
+    existing_items = load_existing_items()
+
+    merged: list[dict] = []
+    seen_keys: set[str] = set()
+
+    for item in [*fresh_items, *existing_items]:
+        title = str(item.get("title") or "").strip()
+        if not title:
+            continue
+        item_date = extract_date_from_item(item, today_iso)
+        try:
+            parsed_date = datetime.date.fromisoformat(item_date)
+            if parsed_date < cutoff_date:
+                continue
+        except ValueError:
+            pass
+
+        norm_key = normalize_title(title) or str(item.get("id") or "")
+        if norm_key in seen_keys:
+            continue
+        seen_keys.add(norm_key)
+
+        entry = dict(item)
+        entry["date"] = item_date
+        entry["category"] = reclassify_category(entry)
+        entry["keywords"] = sync_keywords_with_category(entry)
+        entry["isMorningBatch"] = item_date == today_iso
+        entry["isNew"] = item_date == today_iso
+        merged.append(entry)
+
+    merged.sort(key=lambda x: (str(x.get("date") or ""), str(x.get("time") or "")), reverse=True)
+
+    payload = {
+        "lastUpdated": f"{now_taipei.strftime('%Y/%m/%d %H:%M')}（RSS/API 更新）",
+        "items": merged,
+    }
+    NEWS_JSON_PATH.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+    counts = Counter(x.get("category") for x in merged)
+    print(f"已更新 {NEWS_JSON_PATH}：共 {len(merged)} 則（新增抓取 {len(fresh_items)} 則），分類分布={dict(counts)}")
+
+
+if __name__ == "__main__":
+    main()
