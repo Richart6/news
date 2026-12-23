@@ -13,7 +13,10 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 TZ_TAIPEI = ZoneInfo("Asia/Taipei")
-RETENTION_DAYS = 7
+RETENTION_DAYS = 2          # 原為 7：只留近 2 天，避免舊聞洗版
+MAX_TOTAL_ITEMS = 36        # 總量上限（可調 20～40）
+MAX_PER_SOURCE_RATIO = 0.5  # 單一來源最多占總量比例
+MIN_TITLE_LEN = 8           # 過濾過短快訊
 NEWS_JSON_PATH = Path("news.json")
 
 RSS_FEEDS = [
@@ -35,34 +38,23 @@ RSS_FEEDS = [
 ]
 
 TECH_KEYWORDS = (
-    "輝達",
-    "nvidia",
-    "台積電",
-    "tsmc",
-    "環球晶",
-    "晶圓",
-    "ai",
-    "晶片",
-    "半導體",
-    "雲端",
-    "neocloud",
-    "csp",
-    "算力",
-    "伺服器",
-    "網通",
-    "資安",
-    "封裝",
-    "asic",
-    "蘋果",
-    "apple",
-    "微軟",
-    "microsoft",
-    "記憶體",
-    "hbm",
-    "矽光子",
-    "cpo",
-    "機器人",
-    "自駕",
+    "輝達", "nvidia", "台積電", "tsmc", "環球晶", "晶圓", "ai", "晶片",
+    "半導體", "雲端", "neocloud", "csp", "算力", "伺服器", "網通", "資安",
+    "封裝", "asic", "蘋果", "apple", "微軟", "microsoft", "記憶體", "hbm",
+    "矽光子", "cpo", "機器人", "自駕",
+)
+
+HIGH_WEIGHT_KEYWORDS = (
+    "台積電", "輝達", "nvidia", "tsmc", "聯準會", "fed", "央行", "利率",
+    "cpi", "非農", "油價", "費半", "adr", "降評", "關稅", "出口管制",
+    "台股", "美股", "營收", "法說",
+)
+
+NOISE_PATTERNS = (
+    r"^【?圖輯】?",
+    r"^【?影音】?",
+    r"^【?盤中速報】?",
+    r"晚間新聞|午間新聞|晨間新聞",
 )
 
 CATEGORY_LABELS = {"台股市場", "美股與全球", "總體經濟", "科技與產業"}
@@ -77,6 +69,50 @@ def strip_html(raw: str) -> str:
 def normalize_title(title: str) -> str:
     cleaned = re.sub(r"\s*[-–—|｜]\s*[^-–—|｜]+$", "", title or "").strip().lower()
     return re.sub(r"[\s\W_]+", "", cleaned)
+
+
+def title_tokens(title: str) -> set[str]:
+    norm = normalize_title(title)
+    if len(norm) < 4:
+        return {norm} if norm else set()
+    # 以 2-gram + 英文詞彙做近似去重，對中文新聞比空白斷詞更穩
+    grams = {norm[i : i + 2] for i in range(len(norm) - 1)}
+    eng_words = set(re.findall(r"[a-z0-9]{2,}", (title or "").lower()))
+    return grams | eng_words
+
+
+def is_similar_to_seen(title: str, seen_token_sets: list[set[str]], threshold: float = 0.58) -> bool:
+    tokens = title_tokens(title)
+    if not tokens:
+        return True
+    for prev in seen_token_sets:
+        union = len(tokens | prev)
+        if union == 0:
+            continue
+        if len(tokens & prev) / union >= threshold:
+            return True
+    return False
+
+
+def is_noise_item(title: str) -> bool:
+    t = title.strip()
+    if len(normalize_title(t)) < MIN_TITLE_LEN:
+        return True
+    return any(re.search(pat, t, flags=re.IGNORECASE) for pat in NOISE_PATTERNS)
+
+
+def score_item(item: dict, today_iso: str) -> tuple:
+    title = str(item.get("title") or "").lower()
+    summary = str(item.get("summary") or "").lower()
+    hay = f"{title} {summary}"
+    kw_hits = sum(1 for kw in HIGH_WEIGHT_KEYWORDS if kw in hay)
+    is_today = 1 if item.get("date") == today_iso else 0
+    return (
+        str(item.get("date") or ""),
+        is_today,
+        kw_hits,
+        len(summary),
+    )
 
 
 def parse_rss_date_to_iso(raw_date: str, fallback_today: str) -> str:
@@ -161,7 +197,7 @@ def fetch_rss_items(today_iso: str) -> list[dict]:
             link = (elem.findtext("link") or "").strip()
             pub_date = (elem.findtext("pubDate") or "").strip()
             desc = strip_html(elem.findtext("description") or "") or title
-            if not title:
+            if not title or is_noise_item(title):
                 continue
 
             item_date = parse_rss_date_to_iso(pub_date, today_iso)
@@ -214,13 +250,15 @@ def main() -> None:
     fresh_items = fetch_rss_items(today_iso)
     existing_items = load_existing_items()
 
-    merged: list[dict] = []
-    seen_keys: set[str] = set()
+    candidates: list[dict] = []
+    seen_exact_keys: set[str] = set()
 
+    # 1. 先做日期門檻、雜訊過濾與精準去重（新抓優先）
     for item in [*fresh_items, *existing_items]:
         title = str(item.get("title") or "").strip()
-        if not title:
+        if not title or is_noise_item(title):
             continue
+
         item_date = extract_date_from_item(item, today_iso)
         try:
             parsed_date = datetime.date.fromisoformat(item_date)
@@ -229,10 +267,10 @@ def main() -> None:
         except ValueError:
             pass
 
-        norm_key = normalize_title(title) or str(item.get("id") or "")
-        if norm_key in seen_keys:
+        exact_key = normalize_title(title) or str(item.get("id") or "")
+        if exact_key in seen_exact_keys:
             continue
-        seen_keys.add(norm_key)
+        seen_exact_keys.add(exact_key)
 
         entry = dict(item)
         entry["date"] = item_date
@@ -240,21 +278,47 @@ def main() -> None:
         entry["keywords"] = sync_keywords_with_category(entry)
         entry["isMorningBatch"] = item_date == today_iso
         entry["isNew"] = item_date == today_iso
-        merged.append(entry)
+        candidates.append(entry)
 
-    merged.sort(key=lambda x: (str(x.get("date") or ""), str(x.get("time") or "")), reverse=True)
+    # 2. 依日期、權重關鍵字、摘要長度排序，讓高價值新聞先通過近似去重
+    candidates.sort(key=lambda x: score_item(x, today_iso), reverse=True)
+
+    # 3. 近似去重 + 來源配額 + 總量上限
+    max_per_source = max(1, int(MAX_TOTAL_ITEMS * MAX_PER_SOURCE_RATIO))
+    source_counts: Counter[str] = Counter()
+    seen_token_sets: list[set[str]] = []
+    selected: list[dict] = []
+
+    for entry in candidates:
+        if len(selected) >= MAX_TOTAL_ITEMS:
+            break
+        title = str(entry.get("title") or "")
+        if is_similar_to_seen(title, seen_token_sets, threshold=0.58):
+            continue
+        src = str(entry.get("source") or "RSS")
+        if source_counts[src] >= max_per_source:
+            continue
+
+        seen_token_sets.append(title_tokens(title))
+        source_counts[src] += 1
+        selected.append(entry)
+
+    selected.sort(key=lambda x: (str(x.get("date") or ""), str(x.get("time") or "")), reverse=True)
 
     payload = {
         "lastUpdated": f"{now_taipei.strftime('%Y/%m/%d %H:%M')}（RSS/API 更新）",
-        "items": merged,
+        "items": selected,
     }
     NEWS_JSON_PATH.write_text(
         json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
 
-    counts = Counter(x.get("category") for x in merged)
-    print(f"已更新 {NEWS_JSON_PATH}：共 {len(merged)} 則（新增抓取 {len(fresh_items)} 則），分類分布={dict(counts)}")
+    counts = Counter(x.get("category") for x in selected)
+    print(
+        f"已更新 {NEWS_JSON_PATH}：候選 {len(candidates)} 則 -> 保留 {len(selected)} 則"
+        f"（新增抓取 {len(fresh_items)} 則），分類分布={dict(counts)}"
+    )
 
 
 if __name__ == "__main__":
