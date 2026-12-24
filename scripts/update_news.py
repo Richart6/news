@@ -13,8 +13,9 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 TZ_TAIPEI = ZoneInfo("Asia/Taipei")
-RETENTION_DAYS = 7          # 原為 7：只留近 2 天，避免舊聞洗版
-MAX_TOTAL_ITEMS = 99        # 總量上限（可調 20～40）
+RETENTION_DAYS = 7          # 保留天數上限
+DAILY_NEW_QUOTA = 6         # 每日最多新增筆數
+MAX_TOTAL_ITEMS = 99        # 總量上限
 MAX_PER_SOURCE_RATIO = 0.5  # 單一來源最多占總量比例
 MIN_TITLE_LEN = 10          # 過濾過短快訊
 NEWS_JSON_PATH = Path("news.json")
@@ -75,7 +76,6 @@ def title_tokens(title: str) -> set[str]:
     norm = normalize_title(title)
     if len(norm) < 4:
         return {norm} if norm else set()
-    # 以 2-gram + 英文詞彙做近似去重，對中文新聞比空白斷詞更穩
     grams = {norm[i : i + 2] for i in range(len(norm) - 1)}
     eng_words = set(re.findall(r"[a-z0-9]{2,}", (title or "").lower()))
     return grams | eng_words
@@ -250,11 +250,62 @@ def main() -> None:
     fresh_items = fetch_rss_items(today_iso)
     existing_items = load_existing_items()
 
+    # 記錄既有已收錄的標題，用來區分「今日新增」與「歷史保留」
+    existing_norm_titles = {
+        normalize_title(str(item.get("title") or ""))
+        for item in existing_items
+        if str(item.get("title") or "").strip()
+    }
+
+    # 1. 先篩出今日新抓且尚未收錄的候選，依權重與近似去重挑出最多 DAILY_NEW_QUOTA 筆
+    fresh_today_candidates: list[dict] = []
+    seen_fresh_keys: set[str] = set()
+    for item in fresh_items:
+        title = str(item.get("title") or "").strip()
+        if not title or is_noise_item(title):
+            continue
+        item_date = extract_date_from_item(item, today_iso)
+        if item_date != today_iso:
+            continue
+
+        norm_title = normalize_title(title)
+        exact_key = norm_title or str(item.get("id") or "")
+        if exact_key in seen_fresh_keys or (norm_title and norm_title in existing_norm_titles):
+            continue
+        seen_fresh_keys.add(exact_key)
+
+        entry = dict(item)
+        entry["date"] = item_date
+        entry["category"] = reclassify_category(entry)
+        entry["keywords"] = sync_keywords_with_category(entry)
+        entry["isMorningBatch"] = True
+        entry["isNew"] = True
+        fresh_today_candidates.append(entry)
+
+    fresh_today_candidates.sort(key=lambda x: score_item(x, today_iso), reverse=True)
+
+    existing_token_sets = [
+        title_tokens(str(item.get("title") or ""))
+        for item in existing_items
+        if str(item.get("title") or "").strip()
+    ]
+    today_selected: list[dict] = []
+    today_tokens: list[set[str]] = []
+
+    for entry in fresh_today_candidates:
+        if len(today_selected) >= DAILY_NEW_QUOTA:
+            break
+        title = str(entry.get("title") or "")
+        if is_similar_to_seen(title, [*existing_token_sets, *today_tokens], threshold=0.58):
+            continue
+        today_tokens.append(title_tokens(title))
+        today_selected.append(entry)
+
+    # 2. 合併今日精選與既有資料，做日期門檻、精準去重與排序
     candidates: list[dict] = []
     seen_exact_keys: set[str] = set()
 
-    # 1. 先做日期門檻、雜訊過濾與精準去重（新抓優先）
-    for item in [*fresh_items, *existing_items]:
+    for item in [*today_selected, *existing_items]:
         title = str(item.get("title") or "").strip()
         if not title or is_noise_item(title):
             continue
@@ -277,13 +328,12 @@ def main() -> None:
         entry["category"] = reclassify_category(entry)
         entry["keywords"] = sync_keywords_with_category(entry)
         entry["isMorningBatch"] = item_date == today_iso
-        entry["isNew"] = item_date == today_iso
+        entry["isNew"] = any(x.get("id") == entry.get("id") for x in today_selected)
         candidates.append(entry)
 
-    # 2. 依日期、權重關鍵字、摘要長度排序，讓高價值新聞先通過近似去重
     candidates.sort(key=lambda x: score_item(x, today_iso), reverse=True)
 
-    # 3. 近似去重 + 來源配額 + 總量上限
+    # 3. 近似去重 + 來源配額 + 總量上限（99 筆）
     max_per_source = max(1, int(MAX_TOTAL_ITEMS * MAX_PER_SOURCE_RATIO))
     source_counts: Counter[str] = Counter()
     seen_token_sets: list[set[str]] = []
@@ -316,10 +366,17 @@ def main() -> None:
 
     counts = Counter(x.get("category") for x in selected)
     print(
-        f"已更新 {NEWS_JSON_PATH}：候選 {len(candidates)} 則 -> 保留 {len(selected)} 則"
-        f"（新增抓取 {len(fresh_items)} 則），分類分布={dict(counts)}"
+        f"已更新 {NEWS_JSON_PATH}：今日新增 {len(today_selected)}/{DAILY_NEW_QUOTA} 則，"
+        f"候選 {len(candidates)} 則 -> 保留 {len(selected)}/{MAX_TOTAL_ITEMS} 則"
+        f"（RSS 抓取 {len(fresh_items)} 則），分類分布={dict(counts)}"
     )
 
 
 if __name__ == "__main__":
     main()
+```[cite: 3]
+
+### 這次調整的重點
+* **今日新增上限**：先比對 `existing_items` 排除已收錄標題，只從今天新抓的 RSS 裡挑出最多 `DAILY_NEW_QUOTA = 6` 筆並標記 `isNew = True`[cite: 3]。
+* **總量控管**：合併舊資料後仍受 `RETENTION_DAYS` 與 `MAX_TOTAL_ITEMS = 99` 約束，不會無上限膨脹[cite: 3]。
+* **重複執行防呆**：同一天手動重跑時，因為標題已存在於 `existing_items`，不會再重複灌入 6 筆[cite: 3]。
