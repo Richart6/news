@@ -787,10 +787,9 @@
     }
 
     function seedTodayExpanded(items) {
-      const todayIso = getTodayIsoTaipei();
       const next = new Set();
       items.forEach((item) => {
-        if (isTodayNews(item, todayIso)) next.add(item.id);
+        if (Boolean(item.isNew)) next.add(item.id);
       });
       expandedIds = next;
     }
@@ -836,6 +835,39 @@
         .toLowerCase()
         .replace(/\s*[-–—|｜]\s*[^-–—|｜]+$/, "")
         .replace(/[^0-9a-z\u4e00-\u9fff]+/gi, "");
+    }
+
+    function collapseRepeatedText(text) {
+      const cleaned = String(text ?? "").replace(/\s+/g, " ").trim();
+      if (!cleaned) return "";
+      const half = Math.floor(cleaned.length / 2);
+      if (
+        cleaned.length % 2 === 0 &&
+        cleaned.slice(0, half).trim() === cleaned.slice(half).trim()
+      ) {
+        return cleaned.slice(0, half).trim();
+      }
+      const parts = cleaned.split(/(?<=[。！？；!?])\s*/);
+      const seen = new Set();
+      const kept = [];
+      for (const part of parts) {
+        const p = part.trim();
+        if (!p) continue;
+        const key = normalizeForCompare(p);
+        if (key && seen.has(key)) continue;
+        if (key) seen.add(key);
+        kept.push(p);
+      }
+      return kept.length ? kept.join(" ") : cleaned;
+    }
+
+    function isTextDuplicate(a, b) {
+      const na = normalizeForCompare(a);
+      const nb = normalizeForCompare(b);
+      if (!na || !nb) return false;
+      if (na === nb) return true;
+      const [shorter, longer] = na.length <= nb.length ? [na, nb] : [nb, na];
+      return shorter.length >= 12 && longer.includes(shorter) && shorter.length / longer.length >= 0.78;
     }
 
     function isSummaryRedundant(title, summary) {
@@ -1001,23 +1033,29 @@
     }
 
     function renderCardDetail(item) {
-      const filteredBody = (item.body || []).filter((p, idx) => {
+      const cleanSummary = collapseRepeatedText(item.summary);
+      const filteredBody = (item.body || []).filter((p) => {
         const trimmed = String(p ?? "").trim();
         if (!trimmed) return false;
         if (trimmed.startsWith("原文連結：")) return true;
-        return !(idx === 0 && isSummaryRedundant(item.title, trimmed));
+        const cleanP = collapseRepeatedText(trimmed);
+        if (isSummaryRedundant(item.title, cleanP)) return false;
+        if (cleanSummary && isTextDuplicate(cleanSummary, cleanP)) return false;
+        return true;
       });
-      const paragraphsHtml = filteredBody.map((p) => renderParagraphHtml(p)).join("");
+      const paragraphsHtml = filteredBody
+        .map((p) => renderParagraphHtml(collapseRepeatedText(p)))
+        .join("");
       const keywordsHtml = (item.keywords || []).map((kw) => `<span class="kw">#${escapeHtml(kw)}</span>`).join("");
-      const summaryHtml = !isSummaryRedundant(item.title, item.summary)
-        ? `<div class="summary-callout"><strong>重點摘要</strong><span>${escapeHtml(item.summary)}</span></div>`
+      const summaryHtml = !isSummaryRedundant(item.title, cleanSummary)
+        ? `<div class="summary-callout"><strong>重點摘要</strong><span>${escapeHtml(cleanSummary)}</span></div>`
         : "";
 
       return `
         <div class="card-detail">
           ${summaryHtml}
           <div class="article-body">${paragraphsHtml}</div>
-          ${item.watch ? `<div class="watch-box"><strong>後續觀察重點</strong><span>${escapeHtml(item.watch)}</span></div>` : ""}
+          ${item.watch ? `<div class="watch-box"><strong>後續觀察重點</strong><span>${escapeHtml(collapseRepeatedText(item.watch))}</span></div>` : ""}
           ${keywordsHtml ? `<div class="keywords">${keywordsHtml}</div>` : ""}
         </div>
       `;
@@ -1025,7 +1063,6 @@
 
     function render() {
       renderMorningBrief();
-      const todayIso = getTodayIsoTaipei();
       const filtered = getFilteredNews();
       countLabelEl.textContent = String(filtered.length);
 
@@ -1036,13 +1073,14 @@
 
       newsListEl.innerHTML = filtered
         .map((item) => {
-          const isToday = isTodayNews(item, todayIso);
+          const isNewItem = Boolean(item.isNew);
           const isOpen = expandedIds.has(item.id);
-          const badgeHtml = isToday
+          const badgeHtml = isNewItem
             ? `<span class="tag tag-new">今日新增</span>`
             : `<span class="tag">${escapeHtml(item.category)}</span>`;
-          const previewHtml = !isSummaryRedundant(item.title, item.summary)
-            ? `<p class="news-card-preview">${escapeHtml(item.summary)}</p>`
+          const cleanSummary = collapseRepeatedText(item.summary);
+          const previewHtml = !isSummaryRedundant(item.title, cleanSummary)
+            ? `<p class="news-card-preview">${escapeHtml(cleanSummary)}</p>`
             : "";
           return `
             <div class="news-card ${isOpen ? "active" : ""}" data-id="${escapeHtml(item.id)}">
