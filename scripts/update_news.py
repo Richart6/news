@@ -374,9 +374,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-```[cite: 3]
-
-### 這次調整的重點
-* **今日新增上限**：先比對 `existing_items` 排除已收錄標題，只從今天新抓的 RSS 裡挑出最多 `DAILY_NEW_QUOTA = 6` 筆並標記 `isNew = True`[cite: 3]。
-* **總量控管**：合併舊資料後仍受 `RETENTION_DAYS` 與 `MAX_TOTAL_ITEMS = 99` 約束，不會無上限膨脹[cite: 3]。
-* **重複執行防呆**：同一天手動重跑時，因為標題已存在於 `existing_items`，不會再重複灌入 6 筆[cite: 3]。
