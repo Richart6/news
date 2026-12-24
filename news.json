@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026/12/24 15:40（RSS/API 更新）",
+  "lastUpdated": "2026/12/24 15:53（RSS/API 更新）",
   "items": [
     {
       "id": "rss-7670e95e8c",
@@ -209,7 +209,7 @@
       "time": "08:00",
       "source": "中央社財經 RSS",
       "isMorningBatch": true,
-      "isNew": true,
+      "isNew": false,
       "summary": "（中央社記者張建中新北24日電）IC設計廠威盛董事長陳文琦今天表示，人工智慧（AI）時代來臨，對社會各方面都會帶來影響，對產業而言，軟體業恐將首當其衝；目前存在不確定因素，就是資料中心營運如何獲利，而輝達（NVIDIA）執行長黃仁勲事件讓AI發展雪上加霜，希望他能夠度過挑戰。",
       "body": [
         "（中央社記者張建中新北24日電）IC設計廠威盛董事長陳文琦今天表示，人工智慧（AI）時代來臨，對社會各方面都會帶來影響，對產業而言，軟體業恐將首當其衝；目前存在不確定因素，就是資料中心營運如何獲利，而輝達（NVIDIA）執行長黃仁勲事件讓AI發展雪上加霜，希望他能夠度過挑戰。",
@@ -842,6 +842,26 @@
       ]
     },
     {
+      "id": "rss-3120c74610",
+      "date": "2026-12-24",
+      "category": "科技與產業",
+      "title": "台積電、SpaceX成轉型商機！ 台中精機曝新興產業營收占6成 - ETtoday財經雲",
+      "time": "08:00",
+      "source": "Google 新聞 RSS",
+      "isMorningBatch": true,
+      "isNew": true,
+      "summary": "台積電、SpaceX成轉型商機！ 台中精機曝新興產業營收占6成 ETtoday財經雲",
+      "body": [
+        "台積電、SpaceX成轉型商機！ 台中精機曝新興產業營收占6成 ETtoday財經雲",
+        "原文連結：https://news.google.com/rss/articles/CBMiUkFVX3lxTE1TR0ZwZUZlNURVWE41TXhDNmRMSk1SUV9vSU4wSGtJblRubG5PeVBhU0ZZZ3oxMDBYelZwZ2ZfWDAxbXYwOHhDaXFzVzdGWlloNXfSAVBBVV95cUxQbTMtMHh6TkxkbkdmTlNTcmREbFFtb3JDNTRHYm0xNjAxUDB1cUFqZTRXMHZCekd5VmNWNVZZbmtMOHE0SmNKRTZPUGV0Y0V1Qg?oc=5"
+      ],
+      "watch": "留意市場對該消息的後續解讀、成交量變化與跨市場連動。",
+      "keywords": [
+        "科技與產業",
+        "Google 新聞 RSS"
+      ]
+    },
+    {
       "id": "rss-c87a5f08e9",
       "date": "2026-12-24",
       "category": "科技與產業",
@@ -1062,38 +1082,18 @@
       ]
     },
     {
-      "id": "rss-30a3f2a278",
+      "id": "rss-1c99276db7",
       "date": "2026-12-24",
       "category": "科技與產業",
-      "title": "美中關稅休戰延長但AI晶片沒休戰 美國出口管制趨嚴將對台廠造成哪些影響？ - 財訊",
+      "title": "美股收盤／川普暗示否決晶片管制法案 美中延長休戰半年 輝達大漲4.4% - UDN",
       "time": "08:00",
       "source": "Google 新聞 RSS",
       "isMorningBatch": true,
       "isNew": true,
-      "summary": "美中關稅休戰延長但AI晶片沒休戰 美國出口管制趨嚴將對台廠造成哪些影響？ 財訊",
+      "summary": "美股收盤／川普暗示否決晶片管制法案 美中延長休戰半年 輝達大漲4.4% UDN",
       "body": [
-        "美中關稅休戰延長但AI晶片沒休戰 美國出口管制趨嚴將對台廠造成哪些影響？ 財訊",
-        "原文連結：https://news.google.com/rss/articles/CBMie0FVX3lxTE83bTZ0b1hacWdYQmdnVTk0UHBTN3E0UW9VZGY4SzNhU0hLdlluREJYclF1Z1ZwUi1IbE5KaVgyMjNXOHNrZlI5VXBZY2FpZk9VSnFPMVU3VlhlNC1QOXp3QTlDRm5XRlZ1ckg5SUhYZlJTLV9iREZRMnV6NA?oc=5"
-      ],
-      "watch": "留意市場對該消息的後續解讀、成交量變化與跨市場連動。",
-      "keywords": [
-        "科技與產業",
-        "Google 新聞 RSS"
-      ]
-    },
-    {
-      "id": "rss-dec78aa181",
-      "date": "2026-12-24",
-      "category": "科技與產業",
-      "title": "台股收盤／收漲768點站穩3萬8！台積電漲55元 信驊逆勢跌9% - TVBS新聞",
-      "time": "08:00",
-      "source": "Google 新聞 RSS",
-      "isMorningBatch": true,
-      "isNew": false,
-      "summary": "台股收盤／收漲768點站穩3萬8！台積電漲55元 信驊逆勢跌9% TVBS新聞",
-      "body": [
-        "台股收盤／收漲768點站穩3萬8！台積電漲55元 信驊逆勢跌9% TVBS新聞",
-        "原文連結：https://news.google.com/rss/articles/CBMiT0FVX3lxTE54eTNfVFE5WjhTSkJvLWhsaHFiZ0dVMFVRamFlMXJzdVJqRk9xbGZtWGNxbEsyTW1FZG1TRTFTN2c5eEN2UE1yWTRVVTNvWG8?oc=5"
+        "美股收盤／川普暗示否決晶片管制法案 美中延長休戰半年 輝達大漲4.4% UDN",
+        "原文連結：https://news.google.com/rss/articles/CBMiUEFVX3lxTFB5VU9QQndlQXdaYTVHNk0zZ1M0UktVa01lT1RldXB1UHR3U0swUlpaVnRFejRkZmVHRUhLRTV1S05yQTRzR1pzemxyYnFsbC0z?oc=5"
       ],
       "watch": "留意市場對該消息的後續解讀、成交量變化與跨市場連動。",
       "keywords": [
