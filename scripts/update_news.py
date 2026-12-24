@@ -14,9 +14,9 @@ from zoneinfo import ZoneInfo
 
 TZ_TAIPEI = ZoneInfo("Asia/Taipei")
 RETENTION_DAYS = 7          # 原為 7：只留近 2 天，避免舊聞洗版
-MAX_TOTAL_ITEMS = 6        # 總量上限（可調 20～40）
+MAX_TOTAL_ITEMS = 99        # 總量上限（可調 20～40）
 MAX_PER_SOURCE_RATIO = 0.5  # 單一來源最多占總量比例
-MIN_TITLE_LEN = 12           # 過濾過短快訊
+MIN_TITLE_LEN = 10          # 過濾過短快訊
 NEWS_JSON_PATH = Path("news.json")
 
 RSS_FEEDS = [
