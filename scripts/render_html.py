@@ -9,8 +9,35 @@ SOURCE_PREFIX = "原文連結："
 
 
 def normalize_text(text: str) -> str:
-    """移除空白與常見分隔符，用來比對標題／摘要是否重複。"""
-    return re.sub(r"[\s\-–—|｜]+", "", text).strip()
+    """移除空白、標點與常見分隔符，用來比對標題／摘要是否重複。"""
+    cleaned = re.sub(r"[\s\-–—|｜]+", "", text or "").strip()
+    return re.sub(r"[^\w\u4e00-\u9fff]+", "", cleaned).lower()
+
+
+def collapse_repeated_text(text: str) -> str:
+    """移除同一段文字內重複出現的句子或段落。"""
+    cleaned = re.sub(r"\s+", " ", (text or "")).strip()
+    if not cleaned:
+        return ""
+    # 若整段剛好是「A + A」重複拼接
+    half = len(cleaned) // 2
+    if len(cleaned) % 2 == 0 and cleaned[:half].strip() == cleaned[half:].strip():
+        return cleaned[:half].strip()
+    # 依句號／驚嘆號／問號／分號切分去重（保留原順序）
+    parts = re.split(r"(?<=[。！？；!?])\s*", cleaned)
+    seen: set[str] = set()
+    kept: list[str] = []
+    for part in parts:
+        p = part.strip()
+        if not p:
+            continue
+        key = normalize_text(p)
+        if key and key in seen:
+            continue
+        if key:
+            seen.add(key)
+        kept.append(p)
+    return " ".join(kept) if kept else cleaned
 
 
 def safe_http_url(url: str) -> str:
@@ -153,14 +180,17 @@ def main() -> None:
         meta_parts = [html.escape(p) for p in (category_text, source, pub_time) if p]
         meta_line = " · ".join(meta_parts)
 
-        summary_raw = str(item.get("summary", "")).strip()
+        summary_raw = collapse_repeated_text(str(item.get("summary", "")).strip())
         summary_norm = normalize_text(summary_raw)
+        seen_norms = {title_norm} if title_norm else set()
+
         parts = [
             f"<h3>{title}</h3>",
             f'<p class="meta">{meta_line}</p>' if meta_line else "",
         ]
 
-        if summary_raw and summary_norm != title_norm:
+        if summary_raw and summary_norm not in seen_norms:
+            seen_norms.add(summary_norm)
             parts.append(f'<p class="summary">{html.escape(summary_raw)}</p>')
 
         orig_url = ""
@@ -171,11 +201,13 @@ def main() -> None:
             if line_str.startswith(SOURCE_PREFIX):
                 orig_url = safe_http_url(line_str[len(SOURCE_PREFIX):])
                 continue
-            line_norm = normalize_text(line_str)
-            if line_norm not in (title_norm, summary_norm):
-                parts.append(f"<p>{html.escape(line_str)}</p>")
+            line_clean = collapse_repeated_text(line_str)
+            line_norm = normalize_text(line_clean)
+            if line_norm and line_norm not in seen_norms:
+                seen_norms.add(line_norm)
+                parts.append(f"<p>{html.escape(line_clean)}</p>")
 
-        watch_raw = str(item.get("watch", "")).strip()
+        watch_raw = collapse_repeated_text(str(item.get("watch", "")).strip())
         if watch_raw:
             parts.append(f'<p class="watch">觀察重點：{html.escape(watch_raw)}</p>')
 
