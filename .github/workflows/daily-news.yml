@@ -39,17 +39,17 @@ jobs:
             git push
           fi
 
-      - name: Notify via LINE Messaging API
-        if: always()
-        env:
-          LINE_TOKEN: ${{ secrets.LINE_CHANNEL_TOKEN }}
-          LINE_TO: ${{ secrets.LINE_USER_ID }}
-          JOB_STATUS: ${{ job.status }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      - name: Commit and push news.json and index.html
         run: |
-          if [ -z "$LINE_TOKEN" ] || [ -z "$LINE_TO" ]; then
-            echo "Skip LINE notification: secrets not set."
-            exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add news.json index.html
+          if git diff --staged --quiet; then
+            echo "No changes to news.json or index.html"
+          else
+            git commit -m "chore: update daily news and index.html at 08:00 TST"
+            git pull --rebase --autostash origin main
+            git push
           fi
           python - <<'PY'
           import json
