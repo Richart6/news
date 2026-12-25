@@ -2,8 +2,8 @@ name: Daily 08:00 News Update (Python)
 
 on:
   schedule:
-    # 台北時間每天 08:00 = UTC 00:00
-    - cron: "0 0 * * *"
+    # 台北時間每天 07:53 = UTC 23:53
+    - cron: "53 23 * * *"
   workflow_dispatch: {}
 
 permissions:
