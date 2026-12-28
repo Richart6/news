@@ -36,24 +36,22 @@ jobs:
             echo "No changes to news.json or index.html"
           else
             git commit -m "chore: update daily news and index.html at 08:00 TST"
-            git push
-          fi
-
-      - name: Commit and push news.json and index.html
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add news.json index.html
-          if git diff --staged --quiet; then
-            echo "No changes to news.json or index.html"
-          else
-            git commit -m "chore: update daily news and index.html at 08:00 TST"
             git pull --rebase --autostash origin main
             git push
           fi
+
+      - name: Push LINE notification
+        if: always()
+        env:
+          LINE_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_TO: ${{ secrets.LINE_USER_ID }}
+          JOB_STATUS: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
           python - <<'PY'
           import json
           import os
+          import urllib.error
           import urllib.request
           from collections import Counter
 
@@ -61,8 +59,12 @@ jobs:
           to = os.environ.get("LINE_TO", "").strip()
           status = os.environ.get("JOB_STATUS", "unknown")
           run_url = os.environ.get("RUN_URL", "")
-          lines = [f"財經新聞更新：{status}"]
 
+          if not token or not to:
+              print("[WARN] 缺少 LINE_TOKEN 或 LINE_TO，略過 LINE 推播")
+              raise SystemExit(0)
+
+          lines = [f"財經新聞更新：{status}"]
           try:
               with open("news.json", "r", encoding="utf-8") as f:
                   data = json.load(f)
@@ -70,10 +72,11 @@ jobs:
               if not isinstance(items, list):
                   items = []
               counts = Counter(x.get("category") for x in items if isinstance(x, dict))
-              lines.append(f"保留 {len(items)} 則｜{dict(counts)}")
-              for item in items[:3]:
-                  if isinstance(item, dict):
-                      lines.append(f"・[{item.get('category', '')}] {item.get('title', '')}")
+              new_items = [x for x in items if isinstance(x, dict) and x.get("isNew")]
+              lines.append(f"保留 {len(items)} 則｜今日新增 {len(new_items)} 則｜{dict(counts)}")
+              digest_items = new_items[:6] if new_items else items[:3]
+              for item in digest_items:
+                  lines.append(f"・[{item.get('category', '')}] {item.get('title', '')}")
           except Exception as exc:
               lines.append(f"讀取 news.json 失敗：{exc}")
 
@@ -94,6 +97,11 @@ jobs:
               },
               method="POST",
           )
-          with urllib.request.urlopen(req, timeout=15) as resp:
-              print("LINE push status:", resp.status)
+          try:
+              with urllib.request.urlopen(req, timeout=15) as resp:
+                  print("LINE push status:", resp.status)
+          except urllib.error.HTTPError as exc:
+              body = exc.read().decode("utf-8", errors="replace")
+              print(f"[ERROR] LINE push HTTP {exc.code}: {body}")
+              raise
           PY
