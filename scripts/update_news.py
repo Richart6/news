@@ -72,6 +72,34 @@ def normalize_title(title: str) -> str:
     return re.sub(r"[\s\W_]+", "", cleaned)
 
 
+def collapse_repeated_text(text: str) -> str:
+    """移除同一段摘要／內文中重複出現的句子或整段拼接。"""
+    cleaned = re.sub(r"\s+", " ", (text or "")).strip()
+    if not cleaned:
+        return ""
+
+    # 若整段剛好是「A + A」重複拼接
+    half = len(cleaned) // 2
+    if len(cleaned) % 2 == 0 and cleaned[:half].strip() == cleaned[half:].strip():
+        cleaned = cleaned[:half].strip()
+
+    # 依句號／驚嘆號／問號／分號切分去重（保留原順序）
+    parts = re.split(r"(?<=[。！？；!?])\s*", cleaned)
+    seen: set[str] = set()
+    kept: list[str] = []
+    for part in parts:
+        p = part.strip()
+        if not p:
+            continue
+        key = normalize_title(p)
+        if key and key in seen:
+            continue
+        if key:
+            seen.add(key)
+        kept.append(p)
+    return " ".join(kept) if kept else cleaned
+
+
 def title_tokens(title: str) -> set[str]:
     norm = normalize_title(title)
     if len(norm) < 4:
@@ -172,6 +200,37 @@ def sync_keywords_with_category(item: dict) -> list[str]:
     return seen
 
 
+def clean_body_with_summary(body: list[str] | None, summary: str) -> list[str]:
+    """清理 body 段落重複，並保留原文連結。"""
+    source_lines: list[str] = []
+    seen_norms: set[str] = set()
+    summary_norm = normalize_title(summary)
+    if summary_norm:
+        seen_norms.add(summary_norm)
+
+    cleaned_lines: list[str] = []
+    for raw_line in body or []:
+        line = str(raw_line or "").strip()
+        if not line:
+            continue
+        if line.startswith("原文連結："):
+            if line not in source_lines:
+                source_lines.append(line)
+            continue
+        deduped_line = collapse_repeated_text(line)
+        norm = normalize_title(deduped_line)
+        if norm and norm in seen_norms:
+            continue
+        if norm:
+            seen_norms.add(norm)
+        cleaned_lines.append(deduped_line)
+
+    if not cleaned_lines and summary:
+        cleaned_lines.append(summary)
+
+    return [*cleaned_lines, *source_lines]
+
+
 def fetch_rss_items(today_iso: str) -> list[dict]:
     fetched: list[dict] = []
     for feed in RSS_FEEDS:
@@ -196,7 +255,8 @@ def fetch_rss_items(today_iso: str) -> list[dict]:
             title = strip_html(elem.findtext("title") or "")
             link = (elem.findtext("link") or "").strip()
             pub_date = (elem.findtext("pubDate") or "").strip()
-            desc = strip_html(elem.findtext("description") or "") or title
+            raw_desc = strip_html(elem.findtext("description") or "") or title
+            desc = collapse_repeated_text(raw_desc) or raw_desc
             if not title or is_noise_item(title):
                 continue
 
@@ -275,6 +335,9 @@ def main() -> None:
         seen_fresh_keys.add(exact_key)
 
         entry = dict(item)
+        summary_clean = collapse_repeated_text(str(entry.get("summary") or "")) or title
+        entry["summary"] = summary_clean
+        entry["body"] = clean_body_with_summary(entry.get("body"), summary_clean)
         entry["date"] = item_date
         entry["category"] = reclassify_category(entry)
         entry["keywords"] = sync_keywords_with_category(entry)
@@ -324,6 +387,9 @@ def main() -> None:
         seen_exact_keys.add(exact_key)
 
         entry = dict(item)
+        summary_clean = collapse_repeated_text(str(entry.get("summary") or "")) or title
+        entry["summary"] = summary_clean
+        entry["body"] = clean_body_with_summary(entry.get("body"), summary_clean)
         entry["date"] = item_date
         entry["category"] = reclassify_category(entry)
         entry["keywords"] = sync_keywords_with_category(entry)
